@@ -57,6 +57,7 @@ function installApp(){
 }
 window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ toast('설치되었습니다 — 홈 화면 아이콘으로 열어주세요'); }catch(e){} });
 </script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin="anonymous">
 <style>
   :root{
     --red:#D6392F; --red-dark:#B32B22; --red-bg:#FCEBEA;
@@ -299,6 +300,125 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
   /* 로그인 화면 위에서 여는 모달·토스트(앱 설치 안내 등)는 로그인 레이어보다 위에 */
   #login.open ~ .modal.open{z-index:310}
   #login.open ~ .toast{z-index:320}
+
+  /* ═══════════ 스킨 v2 (2026-11-02) — 구조·기능은 그대로, 겉모습만 ═══════════
+     기준: 롯데리아 Eatz 앱의 결 — 깊이 있는 빨강 그라데이션 헤더, 둥근 흰 카드, 알약형 탭·칩,
+     굵고 자간 좁은 숫자, 노란 강조 1색. 아래 규칙이 위의 기본 스타일을 덮어쓴다. */
+  :root{
+    --red:#E31B2B; --red-dark:#B8101E; --red-bg:#FFE9EB; --red-soft:#FF3B45;
+    --ink:#17171A; --sub:#6B6B73; --line:#ECECEF; --bg:#F5F5F7; --card:#FFFFFF; --gray-bg:#F1F1F4;
+    --green:#0B8A47; --green-bg:#DDF5E7; --amber:#8A5200; --amber-bg:#FFF1D6; --blue:#2A49B8; --blue-bg:#E8EEFF;
+    --yellow:#FFD400;
+    --radius:20px; --shadow:0 4px 14px rgba(23,23,26,.05);
+  }
+  body{font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;letter-spacing:-.2px}
+  /* 헤더 — 그라데이션 + 유리 알약 */
+  header{background:linear-gradient(165deg,var(--red-soft) 0%,var(--red) 55%,#C40E1F 100%);box-shadow:0 6px 20px rgba(227,27,43,.22)}
+  .hd-top{padding:14px 16px 10px}
+  .logo{font-size:20px;font-weight:900;letter-spacing:-.6px}
+  .logo small{font-weight:600;font-size:11px;opacity:.82;margin-top:1px}
+  .whoami{background:rgba(255,255,255,.2);font-size:12.5px;font-weight:800;padding:7px 13px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .bell{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;padding:0;font-size:18px}
+  .bell .cnt{background:var(--yellow);color:var(--ink);top:-2px;right:-2px;box-shadow:0 0 0 2px var(--red)}
+  .role-sel{border-radius:99px;font-weight:800}
+  /* 앱 전환 바 — 알약 */
+  .appsw{background:transparent;padding:0 14px 8px;gap:6px}
+  .appsw button{border-radius:99px;padding:8px 10px;background:rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:700}
+  .appsw button.on{background:#fff;color:var(--ink);font-weight:800}
+  /* 화면 탭 — 밑줄 대신 흰 알약, 트랙은 반투명 */
+  nav{padding:0 14px 12px;gap:4px}
+  nav button{color:rgba(255,255,255,.8);font-weight:700;padding:8px 13px;border-bottom:none;border-radius:99px;font-size:13.5px}
+  nav button.on{background:rgba(255,255,255,.22);color:#fff;font-weight:800;border-bottom:none}
+  .appsw + nav{padding-top:2px}
+  /* 본문 */
+  main{padding:14px 14px 96px}
+  .card{border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;margin-bottom:12px;border:none}
+  .h2{font-size:16px;font-weight:900;letter-spacing:-.4px;margin-bottom:12px}
+  .role-note{background:#fff;color:var(--sub);font-weight:600;border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}
+  /* 타일 — 큰 숫자 */
+  .tiles{gap:8px;margin-bottom:12px}
+  .tile{border-radius:18px;padding:16px 8px 14px;box-shadow:var(--shadow)}
+  .tile .n{font-size:28px;font-weight:900;letter-spacing:-1.2px;line-height:1}
+  .tile .t{font-size:11.5px;font-weight:700;margin-top:7px;color:var(--sub)}
+  .tile.alert{background:var(--red);box-shadow:0 8px 20px rgba(227,27,43,.25)}
+  .tile.alert .n,.tile.alert .t{color:#fff}
+  button.tile:active{box-shadow:var(--shadow)}
+  /* 단계 막대 */
+  .stagebar .tr{height:10px;border-radius:99px}
+  .stagebar .fl{background:linear-gradient(90deg,var(--red-soft),var(--red));border-radius:99px}
+  .stagebar .nm{font-weight:700}
+  /* 칩·배지 */
+  .chip{border:none;background:#fff;color:var(--sub);font-weight:700;padding:8px 14px;box-shadow:var(--shadow)}
+  .chip.on{background:var(--ink);color:#fff}
+  .chips button{background:#fff;color:var(--sub);box-shadow:var(--shadow);padding:7px 12px}
+  .chips button.on{background:var(--ink);color:#fff}
+  .badge{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:8px}
+  .b-overdue{background:var(--red);color:#fff}
+  .b-red{background:var(--red-bg);color:var(--red-dark)}
+  /* 접수·발주 카드 */
+  .req{padding:16px}
+  .req h3{font-size:16px;font-weight:800;letter-spacing:-.4px}
+  .req .meta{font-size:12.5px}
+  .req .id{font-size:11.5px}
+  .minibar i{height:6px;border-radius:99px}
+  .minibar i.done{background:var(--green)} .minibar i.cur{background:var(--red)}
+  .dday{font-size:12.5px}
+  /* 검색 */
+  .search input{background:#fff;border:none;box-shadow:var(--shadow);border-radius:99px;padding:12px 18px}
+  input,select,textarea{border:1.5px solid transparent;background:var(--gray-bg);border-radius:14px;padding:12px 14px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red);background:#fff;box-shadow:0 0 0 4px var(--red-bg)}
+  label{font-size:12.5px;font-weight:800;color:var(--sub);margin:14px 0 6px}
+  /* 버튼 */
+  .btn{border-radius:14px;padding:13px 18px;font-size:15px;font-weight:800;letter-spacing:-.2px}
+  .btn:not(.sec2):not(.grn):not(.dl):not(.delx){background:var(--red);box-shadow:0 6px 16px rgba(227,27,43,.22)}
+  .btn:not(.sec2):not(.grn):not(.dl):not(.delx):active{background:var(--red-dark);box-shadow:none}
+  .btn.sec2{background:var(--gray-bg);color:var(--ink)}
+  .btn.sm{padding:8px 13px;font-size:13px;border-radius:10px}
+  .file-add{border-radius:14px;border:1.5px dashed #D5D5DB;background:#fff}
+  .note{border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55}
+  /* 상세 — 섹션·스테퍼·키값 */
+  .sec{border-top:1px solid var(--line);padding:16px 0}
+  .sec .st{font-size:15px;font-weight:900;letter-spacing:-.3px}
+  .step .dot{width:26px;height:26px;font-size:12px}
+  .step.cur .dot{box-shadow:0 0 0 5px var(--red-bg)}
+  .kv b{font-weight:700}
+  .photos img{border-radius:14px;border:none;box-shadow:var(--shadow)}
+  /* 모달 — 바텀시트 손잡이 */
+  .modal-in{border-radius:26px 26px 0 0;padding:14px 18px 28px}
+  .modal-in::before{content:'';display:block;width:40px;height:4px;border-radius:2px;background:#DADADF;margin:0 auto 14px}
+  .modal-in h2{font-size:19px;font-weight:900;letter-spacing:-.5px}
+  .panel-in{border-radius:0 0 0 26px}
+  .noti{border-left:none;border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+  .noti.over{background:var(--red-bg)}
+  /* 채팅·서명 띠 */
+  /* 토스트 */
+  .toast{font-weight:800;padding:12px 22px;box-shadow:0 10px 26px rgba(23,23,26,.28)}
+  /* 표 */
+  .itab th{background:var(--gray-bg);border-radius:0}
+  .itab tfoot td{border-top:2px solid var(--ink)}
+  /* 품목 선택·견적 행 */
+  .specrow img,.qhd img{border-radius:12px;border:none;background:var(--gray-bg)}
+  .qrow{border:none;background:var(--gray-bg);border-radius:14px}
+  /* 게시판·댓글·이력 */
+  .cmt{border-radius:14px}
+  .reply{border-radius:14px}
+  .hitem::before{background:var(--red)}
+  /* 설정 토글·체크 */
+  .togrow{border-radius:14px}
+  .chk{border:none;border-radius:14px}
+  .kindtab button{border-radius:14px;border:1.5px solid var(--line)}
+  .kindtab button.on{border-color:var(--red);background:var(--red-bg)}
+  /* 로그인 */
+  #login{background:linear-gradient(165deg,var(--red-soft) 0%,var(--red) 50%,#A80C1A 100%)}
+  .login-card{border-radius:26px;padding:30px 22px 24px;box-shadow:0 20px 60px rgba(90,0,10,.35)}
+  .login-card .lg{font-size:28px;font-weight:900;color:var(--ink);letter-spacing:-1px}
+  .login-card .ds{font-size:13px;font-weight:600}
+  .gate{border-radius:18px;border:1.5px solid var(--line)}
+  .gate .gt{font-size:18px}
+  .gate .gw{border-radius:99px}
+  .kakao{border-radius:16px}
+  /* 시스템 띠 */
+  .sysbar{font-weight:800}
   /* ===== 모션 (2026-10-13) — 눌림 반응 · 화면 전환 · 시트 올라오기 =====
      화면 전환 효과는 사용자가 이동할 때(go)만 붙인다. 실시간 갱신으로 다시 그려질 때는 움직이지 않는다. */
   :root{ --ease-out:cubic-bezier(.22,.8,.24,1); --ease-spring:cubic-bezier(.34,1.3,.5,1); }
@@ -385,7 +505,7 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
   .unsum .urow .un{font-weight:800;font-size:13px;flex-shrink:0;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .unsum .urow .ul{flex:1;min-width:0;font-size:12.5px;color:#7A2E00;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .unsum .umore{font-size:11.5px;color:#7A2E00;padding-top:6px;opacity:.8}
-  .chatbar{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#FFD028;color:#7A2E00;padding:8px 14px}
+  .chatbar{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);margin:0 14px 10px;border-radius:14px;text-align:left;background:#FFD400;color:#3C1E1E;padding:9px 14px;font-weight:800}
   .signbar{background:var(--red-dark);color:#fff}
   .signbar .cb-n{background:#fff;color:var(--red-dark)}
   .chatbar:active{background:#F2C500}
@@ -538,7 +658,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.10.26c';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.11.10';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -7058,11 +7178,17 @@ function oqAreaChange(cat){
 
 /* ── 표준 품목 선택기 ── */
 let oqPickCat='조명', oqPickBrand='전체', oqPickQ='', oqPickFor=null;
-function oqPick(orderId){
+async function oqPick(orderId){
   const o = O(orderId); if(!o) return;
   const g = id => { const el=document.getElementById(id); return el?el.value:''; };
   oqDraft = { date:g('oqDate'), ready:g('oqReady'), note:g('oqNote') };
   oqPickFor = orderId; oqPickCat = o.cat; oqPickBrand='전체'; oqPickQ='';
+  /* 품목·수량 조정(시공사·본사) 경로에서는 표준 품목표가 아직 안 불러와져 있을 수 있다 (2026-11-10 수정) */
+  if(!window.SPEC_MASTER){
+    openModal(`<h2>표준 품목 선택</h2><div class="empty"><span class="spin dk"></span> 품목표 불러오는 중…</div>`);
+    const ok = await loadSpec();
+    if(!ok){ openModal(`<h2>표준 품목 선택</h2><div class="note warn">표준 품목표(spec.js)를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어주세요.</div><button class="btn sec2 blk" onclick="oqBackToQuote()">닫기</button>`); return; }
+  }
   oqPickRender();
 }
 function oqPickRowsHtml(rows){
