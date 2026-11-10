@@ -64,6 +64,7 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
     --ink:#1F2430; --sub:#6B7280; --line:#E5E7EB; --bg:#F4F5F7; --card:#FFFFFF;
     --green:#1E8E5A; --green-bg:#E6F4EC; --amber:#B45309; --amber-bg:#FEF3E2;
     --blue:#2563EB; --blue-bg:#EAF0FE; --gray-bg:#EEF0F3;
+    --orange:#EA7A12; --orange-bg:#FFF0E3;   /* 점포 사유 지연 (2026-11-11) */
     --radius:14px; --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -96,6 +97,9 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
   .b-purple{background:#EFE7FB;color:#6B34B8}
   .b-gray{background:var(--gray-bg);color:var(--sub)}
   .b-overdue{background:var(--red);color:#fff}
+  .b-storeover{background:var(--orange);color:#fff}
+  .storeover{background:var(--orange-bg);color:#8A4A08;font-weight:700}
+  .tile.alert.store .n{color:var(--orange)}
   .urgent{background:#7C1D18;color:#fff}
 
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
@@ -308,7 +312,7 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
     --red:#E31B2B; --red-dark:#B8101E; --red-bg:#FFE9EB; --red-soft:#FF3B45;
     --ink:#17171A; --sub:#6B6B73; --line:#ECECEF; --bg:#F5F5F7; --card:#FFFFFF; --gray-bg:#F1F1F4;
     --green:#0B8A47; --green-bg:#DDF5E7; --amber:#8A5200; --amber-bg:#FFF1D6; --blue:#2A49B8; --blue-bg:#E8EEFF;
-    --yellow:#FFD400;
+    --yellow:#FFD400; --orange:#F27A1A; --orange-bg:#FFEEDF;
     --radius:20px; --shadow:0 4px 14px rgba(23,23,26,.05);
   }
   body{font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;letter-spacing:-.2px}
@@ -342,6 +346,8 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
   .tile .t{font-size:11.5px;font-weight:700;margin-top:7px;color:var(--sub)}
   .tile.alert{background:var(--red);box-shadow:0 8px 20px rgba(227,27,43,.25)}
   .tile.alert .n,.tile.alert .t{color:#fff}
+  .tile.alert.store{background:var(--orange);box-shadow:0 8px 20px rgba(242,122,26,.28)}
+  .tile.alert.store .n,.tile.alert.store .t{color:#fff}
   button.tile:active{box-shadow:var(--shadow)}
   /* 단계 막대 */
   .stagebar .tr{height:10px;border-radius:99px}
@@ -354,6 +360,7 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
   .chips button.on{background:var(--ink);color:#fff}
   .badge{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:8px}
   .b-overdue{background:var(--red);color:#fff}
+  .b-storeover{background:var(--orange);color:#fff}
   .b-red{background:var(--red-bg);color:var(--red-dark)}
   /* 접수·발주 카드 */
   .req{padding:16px}
@@ -658,7 +665,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.11.10';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.11.11';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -1277,8 +1284,13 @@ const store = {
     /* 파트너 평가용: 단계가 넘어갈 때 기한초과였다면 지연 이력 기록 */
     const cur = R(id);
     let overdueEntry = null;
-    if(cur && patch.stage && patch.stage!==cur.stage && isOver(cur))
-      overdueEntry = {stage:cur.stage, days:-ddays(cur), ts:now(), sla:(state.cfg.sla[cur.stage]||3)};   /* sla = 기록 당시 처리기한(일) — 기한을 늘리면 그만큼 차감하는 기준 */
+    if(cur && patch.stage && patch.stage!==cur.stage && isOver(cur)){
+      const oi = overInfo(cur);
+      /* sla = 기록 당시 처리기한(일) — 기한을 늘리면 그만큼 차감하는 기준.
+         cause='store'(점포 승인 지연)면 days 에는 업체가 기한을 넘겨 제안한 일수만 넣고, 점포가 미룬 일수는 storeDays 로 따로 둔다 (2026-11-11). 파트너 평가는 days 만 집계. */
+      overdueEntry = {stage:cur.stage, days:oi.cause==='store'?oi.vendorDays:oi.days, ts:now(), sla:(state.cfg.sla[cur.stage]||3), cause:oi.cause};
+      if(oi.cause==='store') overdueEntry.storeDays = oi.storeDays;
+    }
     if(LIVE){
       const upd = {...patch};
       if(histEntry) upd.history = FB.arrayUnion(histEntry);
@@ -1973,18 +1985,48 @@ function deadline(r){
 }
 function ddays(r){ const dl=deadline(r); if(dl===null) return null; return Math.ceil((dl-now())/DAY); }
 function isOver(r){ const d=ddays(r); return d!==null && d<0; }
+/* ── 기한초과 원인 구분 (2026-11-11) ──
+   업체가 늦는 건(업체 처리 지연)과 점포가 늦는 건(점포 승인 지연)을 나눠 표기한다.
+   점포 사유 = 「공사 일정」 단계에서 시공업체가 일정을 제안했는데 점포가 승인을 미루고 있는 상태.
+   본사 검토(견적 검토·A/S 판정) 단계에서 넘긴 건은 본사 지연으로 표기한다. 점포 사유는 주황색, 나머지는 빨간색. */
+function overCause(r){
+  if(r.stage==='SCHEDULE' && r.schedStatus==='제안') return 'store';
+  if(STAGE_OWNER[r.stage]==='본사담당' || needsAsJudge(r)) return 'hq';
+  return 'vendor';
+}
+const OVER_NM  = { store:'점포 승인 지연', hq:'본사 검토 지연', vendor:'업체 처리 지연' };
+const OVER_WHO = { store:'점포', hq:'본사담당', vendor:'시공업체' };
+const isStoreOver  = r => isOver(r) && overCause(r)==='store';
+const isVendorOver = r => isOver(r) && overCause(r)!=='store';   /* 업체·본사 지연 */
+/* 초과 내역: 점포 사유일 때는 업체가 기한을 넘겨 제안한 일수(vendorDays)와 점포가 승인을 미룬 일수(storeDays)를 나눈다 */
+function overInfo(r){
+  const d = ddays(r); if(d===null || d>=0) return null;
+  const cause = overCause(r), total = -d;
+  if(cause!=='store') return {cause, days:total, vendorDays:total, storeDays:0};
+  const dl = deadline(r), prop = r.scheduleAt||dl;
+  const vendorDays = Math.min(total, Math.max(0, Math.ceil((prop-dl)/DAY)));
+  return {cause, days:total, vendorDays, storeDays:Math.max(1, total-vendorDays)};
+}
+function overBadge(r, short){
+  const oi = overInfo(r); if(!oi) return '';
+  if(oi.cause==='store') return `<span class="badge b-storeover">🏪 ${short?'점포 지연':'점포 승인 지연 '+oi.storeDays+'일'}</span>`;
+  return `<span class="badge b-overdue">⚠ ${short?(oi.cause==='hq'?'본사 지연':'업체 지연'):OVER_NM[oi.cause]+' '+oi.days+'일'}</span>`;
+}
 function ddayBadge(r){
   const d = ddays(r);
   if(d===null) return '';
-  if(d<0) return `<span class="badge b-overdue">⚠ 기한초과 ${-d}일</span>`;
+  if(d<0) return overBadge(r);
   if(d===0) return `<span class="badge b-amber">오늘 마감</span>`;
   return `<span class="dday" style="color:${d<=1?'var(--amber)':'var(--sub)'}">D-${d}</span>`;
 }
 function allNotis(){
-  const over = visibleReqs().filter(isOver).map(r=>({
-    ts:deadline(r), type:'over', reqId:r.id,
-    text:`[${r.id}] ${STAGE_NM[r.stage]} 처리기한 ${-ddays(r)}일 초과 — ${STAGE_OWNER[r.stage]} 조치 필요 (${r.store})`
-  }));
+  const over = visibleReqs().filter(isOver).map(r=>{
+    const oi = overInfo(r);
+    return { ts:deadline(r), type:'over', reqId:r.id, cause:oi.cause,
+      text: oi.cause==='store'
+        ? `[${r.id}] 🏪 공사일정 점포 승인 ${oi.storeDays}일 지연 — 점포 승인 필요 (${r.store})`
+        : `[${r.id}] ${STAGE_NM[r.stage]} 처리기한 ${oi.days}일 초과 — ${OVER_WHO[oi.cause]} 조치 필요 (${r.store})` };
+  });
   const events = [];
   visibleReqs().forEach(r=>{ (r.history||[]).slice(-3).forEach(hh=>events.push({ts:hh.ts,type:'ev',reqId:r.id,text:`[${r.id}] ${hh.actor} — ${hh.action}`})); });
   events.sort((a,b)=>b.ts-a.ts);
@@ -2561,7 +2603,14 @@ function vDash(){
     <button class="stagebar" style="width:100%" onclick="goList('${s}')"><span class="nm">${STAGE_NM[s]} ›</span>
       <div class="tr"><div class="fl" style="width:${cnt(s)/max*100}%;${s==='DONE'?'background:var(--green)':s==='DROPPED'?'background:#9CA3AF':''}"></div></div>
       <span class="v">${cnt(s)}</span></button>`).join('');
-  const overList = over.length ? over.map(reqCard).join('') : '<div class="card" style="color:var(--sub);font-weight:700;text-align:center">기한초과 건이 없습니다 👍</div>';
+  /* 기한초과를 원인별로 나눠 보여준다 (2026-11-11): 업체·본사 지연(빨강) / 점포 승인 지연(주황) */
+  const overV = over.filter(r=>overCause(r)!=='store'), overS = over.filter(r=>overCause(r)==='store');
+  const hqN = overV.filter(r=>overCause(r)==='hq').length;
+  const overList = !over.length ? '<div class="card" style="color:var(--sub);font-weight:700;text-align:center">기한초과 건이 없습니다 👍</div>'
+    : (overV.length ? `<div class="h2" style="margin:16px 2px 10px">⚠️ ${hqN?'업체·본사':'업체'} 지연 — 조치 필요 <span class="badge b-red">${overV.length}건</span></div>
+        <div class="note" style="margin:0 2px 8px">시공업체${hqN?'(또는 본사)':''}가 처리기한 안에 다음 단계로 넘기지 못한 건 · 파트너사 평가에 집계됩니다</div>${overV.map(reqCard).join('')}` : '')
+      + (overS.length ? `<div class="h2" style="margin:16px 2px 10px">🏪 점포 승인 지연 <span class="badge b-storeover">${overS.length}건</span></div>
+        <div class="note" style="margin:0 2px 8px">시공업체가 제안한 공사일정을 점포에서 아직 승인하지 않은 건 · 업체 평가에는 포함되지 않습니다</div>${overS.map(reqCard).join('')}` : '');
   const unsigned = rs.filter(unsignedDone);
   const signBanner = unsigned.length ? `<button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:10px;border:2px solid var(--red);background:#FEF7F6" onclick="goList('UNSIGNED')">
       <span style="font-size:24px">✍</span><span><b>${role()==='store'?`공사 완료 확인 서명이 필요한 건 ${unsigned.length}건`:`점포 서명 대기 ${unsigned.length}건`}</b>
@@ -2571,7 +2620,8 @@ function vDash(){
     <div class="tiles">
       <button class="tile" onclick="goList('ALL')"><div class="n">${rs.length}</div><div class="t">전체 접수 ›</div></button>
       <button class="tile" onclick="goList('OPEN')"><div class="n">${open.length}</div><div class="t">진행중 ›</div></button>
-      <button class="tile alert" onclick="goList('OVER')"><div class="n">${over.length}</div><div class="t">기한 초과 ›</div></button>
+      <button class="tile alert" onclick="goList('OVER')"><div class="n">${overV.length}</div><div class="t">⚠ ${hqN?'업체·본사':'업체'} 지연 ›</div></button>
+      <button class="tile alert store" onclick="goList('OVERSTORE')"><div class="n">${overS.length}</div><div class="t">🏪 점포 지연 ›</div></button>
       <button class="tile" onclick="goList('DONE')"><div class="n" style="color:var(--green)">${done.length}</div><div class="t">완료 ›</div></button>
       <button class="tile" onclick="goList('OPENREQ')"><div class="n" style="color:#6B34B8">${rs.filter(r=>r.kind==='open').length}</div><div class="t">🏗 오픈 직후 ›</div></button>
     </div>
@@ -2580,7 +2630,6 @@ function vDash(){
     ${deptDashCard(rs)}
     ${isBranch()?VENDORS.filter(v=>v==='우리아이엔티').map(v=>partnerCard(rs.filter(r=>!isDefect(r)&&reqVendor(r)===v), v)).join(''):''}
     ${role()==='hq'?`<button class="btn sec2 blk" style="margin:0 0 12px" onclick="go('set');setTimeout(()=>{const h=[...document.querySelectorAll('#main .h2')].find(x=>x.textContent.includes('파트너사 평가'));if(h)h.scrollIntoView({behavior:'smooth'})},350)">🏆 파트너사 평가 현황 — 설정에서 보기 ›</button>`:''}
-    <div class="h2" style="margin:16px 2px 10px">⚠️ 기한초과 — 조치 필요 <span class="badge b-red">${over.length}건</span></div>
     ${overList}`;
 }
 
@@ -2757,12 +2806,16 @@ function partnerCard(rs, coName){
   const rated = done.filter(r=>r.rating);
   const avgRate = rated.length ? (rated.reduce((a,b)=>a+b.rating,0)/rated.length) : null;
   const rejects = rs.reduce((a,b)=>a+(b.rejectCount||0),0);
-  const odEvents = rs.flatMap(r=>r.overdues||[]);
+  const odAll = rs.flatMap(r=>r.overdues||[]);
+  const odEvents = odAll.filter(o=>o.cause!=='store' || (o.days||0)>0);   /* 업체 귀책만 집계 — 점포 승인 지연은 제외 (2026-11-11) */
+  const odStore = odAll.filter(o=>o.cause==='store');
+  const odStoreDays = odStore.reduce((a,b)=>a+(b.storeDays||0),0);
   const odDays = odEvents.reduce((a,b)=>a+(b.days||0),0);
   const dropped = rs.filter(r=>r.stage==='DROPPED');
   const durs = done.filter(r=>r.completedAt).map(r=>(r.completedAt-r.createdAt)/DAY);
   const avgDur = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : null;
-  const nowOver = rs.filter(isOver).length;
+  const nowOver = rs.filter(isVendorOver).length;
+  const nowStore = rs.filter(isStoreOver).length;
   const rateColor = avgRate===null?'var(--sub)':avgRate<=4?'var(--red-dark)':avgRate<=7?'var(--amber)':'var(--green)';
   const lowRates = rated.filter(r=>r.rating<=4);
   return `<div class="card">
@@ -2771,7 +2824,8 @@ function partnerCard(rs, coName){
     <div class="kv"><b>완료 실적</b>${done.length}건${avgDur!==null?` · 평균 처리 ${avgDur}일`:''}</div>
     <div class="kv"><b>점포 만족도</b><strong style="color:${rateColor}">${avgRate!==null?'★ '+avgRate.toFixed(1)+' / 10':'평가 없음'}</strong>${rated.length?`&nbsp;(${rated.length}건 평가)`:''}</div>
     <div class="kv"><b>견적 반려</b>${rejects?`<span style="color:var(--red-dark);font-weight:700">누적 ${rejects}회</span>`:'0회'}</div>
-    <div class="kv"><b>기한초과 이력</b>${odEvents.length?`<span style="color:var(--red-dark);font-weight:700">${odEvents.length}회 · 누적 지연 ${odDays}일</span>`:'없음'}${nowOver?` · 현재 초과 ${nowOver}건`:''}</div>
+    <div class="kv"><b>업체 지연 이력</b>${odEvents.length?`<span style="color:var(--red-dark);font-weight:700">${odEvents.length}회 · 누적 지연 ${odDays}일</span>`:'없음'}${nowOver?` · 현재 지연 ${nowOver}건`:''}</div>
+    <div class="kv"><b>점포 승인 지연</b><span style="color:var(--orange)">${odStore.length?`${odStore.length}회 · 누적 ${odStoreDays}일`:'없음'}${nowStore?` · 현재 ${nowStore}건`:''}</span> <span style="font-size:11px;color:var(--sub)">(평가 제외)</span></div>
     <div class="kv"><b>중단 건</b>${dropped.length}건</div>
     ${lowRates.length?`<div class="note warn" style="margin-top:6px">⚠ 저만족(4점 이하) ${lowRates.length}건 — ${lowRates.slice(0,3).map(r=>`[${r.id}] ${esc(r.ratingReason||'사유 미기재')}`).join(' / ')}</div>`:''}
     <div class="note" style="margin-top:8px">기한초과·반려·만족도는 처리 과정에서 자동 축적되며, 엑셀 내보내기에 포함됩니다.</div>
@@ -2799,7 +2853,7 @@ function reqCard(r){
       ${r.urgency==='긴급'?'<span class="badge urgent">긴급</span>':''}
       ${r.kind==='open'?'<span class="badge b-purple">🏗 오픈 직후</span>':''}
       ${r.dept&&r.dept!=='잘모르겠음'?deptBadge(r.dept):''}
-      ${isOver(r)?`<span class="badge b-overdue">기한초과</span>`:''}
+      ${overBadge(r, true)}
       ${unsignedDone(r)?`<span class="badge b-red">✍ ${role()==='store'?'서명 필요':'점포 서명 대기'}</span>`:''}
       ${wBadge(r)}
     </div>
@@ -2810,11 +2864,13 @@ function reqCard(r){
 }
 function reqCardsHtml(){
   let rs = visibleReqs().slice().sort((a,b)=>{
-    const ao=isOver(a)?0:1, bo=isOver(b)?0:1;
+    const rank = r => isOver(r) ? (overCause(r)==='store'?1:0) : 2;   /* 업체 지연 → 점포 지연 → 나머지 */
+    const ao=rank(a), bo=rank(b);
     if(ao!==bo) return ao-bo;
     return b.createdAt-a.createdAt;
   });
-  if(state.filter==='OVER') rs = rs.filter(isOver);
+  if(state.filter==='OVER') rs = rs.filter(isVendorOver);
+  else if(state.filter==='OVERSTORE') rs = rs.filter(isStoreOver);
   else if(state.filter==='OPEN') rs = rs.filter(r=>r.stage!=='DONE'&&r.stage!=='DROPPED');
   else if(state.filter==='OPENREQ') rs = rs.filter(r=>r.kind==='open');
   else if(state.filter==='MINE') rs = rs.filter(r=>r.store===state.user.store);
@@ -2825,7 +2881,7 @@ function reqCardsHtml(){
   return rs.length? rs.map(reqCard).join('') : '<div class="empty">조건에 맞는 접수 건이 없습니다</div>';
 }
 function vList(){
-  const chips = [['ALL','전체'],['OPEN','진행중'],['OPENREQ','🏗 오픈 직후'],['MINE','내 점포'],['OVER','⚠ 기한초과'],['UNSIGNED','✍ 서명 대기'],['SAFETY','🦺 산업안전팀'],...STAGES.map(s=>[s,STAGE_NM[s]]),['DROPPED','⛔ 중단']];
+  const chips = [['ALL','전체'],['OPEN','진행중'],['OPENREQ','🏗 오픈 직후'],['MINE','내 점포'],['OVER','⚠ 업체 지연'],['OVERSTORE','🏪 점포 지연'],['UNSIGNED','✍ 서명 대기'],['SAFETY','🦺 산업안전팀'],...STAGES.map(s=>[s,STAGE_NM[s]]),['DROPPED','⛔ 중단']];
   const useChips = role()==='store' ? chips : chips.filter(c=>c[0]!=='MINE');
   return roleNote()+`
     <div class="search"><input id="listSq" placeholder="🔍 점포명·공사내용·접수번호 검색" value="${esc(state.q)}" oninput="state.q=this.value;const el=document.getElementById('reqList');if(el)el.innerHTML=reqCardsHtml()"></div>
@@ -3112,7 +3168,7 @@ function vDetail(){
   if(r.constStart){
     const ss = r.schedStatus;
     const ssBadge = r.stage==='SCHEDULE'
-      ? (ss==='제안' ? '<span class="badge b-amber">점포 승인 대기</span>' : ss==='조율요청' ? '<span class="badge b-red">조율 요청됨</span>' : '')
+      ? (ss==='제안' ? `<span class="badge ${isOver(r)?'b-storeover':'b-amber'}">점포 승인 대기${isOver(r)?' · 지연':''}</span>` : ss==='조율요청' ? '<span class="badge b-red">조율 요청됨</span>' : '')
       : (ss ? '<span class="badge b-green">점포 승인 완료</span>' : '');
     secs += `<div class="kv"><b>공사기간</b>${fmtDT(r.constStart)} ~ ${fmtDT(r.constEnd)} ${ssBadge}</div>`;
     if(ss==='승인' && r.schedBy) secs += `<div class="kv"><b>일정 승인</b>${esc(r.schedBy)} · ${fmtDT(r.schedAt)}</div>`;
@@ -3190,7 +3246,11 @@ function vDetail(){
     ${(r.history||[]).slice().sort((a,b)=>b.ts-a.ts).map(hh=>`<div class="hitem">${esc(hh.actor)} — ${esc(hh.action)}<div class="ts">${fmtDT(hh.ts)}</div></div>`).join('')}
   </div></div>`;
 
-  const overWarn = isOver(r) ? `<div class="note warn">⚠ 현재 「${STAGE_NM[r.stage]}」 단계가 처리기한을 ${-ddays(r)}일 초과했습니다. (${STAGE_OWNER[r.stage]} 조치 필요)</div>` : '';
+  const oi = overInfo(r);
+  const overWarn = !oi ? '' : oi.cause==='store'
+    ? `<div class="note storeover">🏪 <b>점포 승인 지연 ${oi.storeDays}일</b> — 시공업체가 ${r.scheduleAt?fmtD(r.scheduleAt)+' ':''}제안한 공사일정을 점포에서 아직 승인하지 않았습니다. (점포 조치 필요${oi.vendorDays?` · 제안 자체도 기한보다 ${oi.vendorDays}일 늦음 — 업체 ${oi.vendorDays}일`:''})
+        <div style="font-size:11.5px;margin-top:4px;opacity:.85">점포 사유 지연은 파트너사 평가에 포함되지 않습니다.</div></div>`
+    : `<div class="note warn">⚠ <b>${OVER_NM[oi.cause]} ${oi.days}일</b> — 「${STAGE_NM[r.stage]}」 단계가 처리기한을 넘겼습니다. (${OVER_WHO[oi.cause]} 조치 필요)</div>`;
   const dropBanner = r.stage==='DROPPED' ? `<div class="note warn" style="margin-top:10px">⛔ 이 프로젝트는 <b>중단</b> 처리되었습니다.<br>
     · 처리자: ${esc(r.droppedBy||'-')} · ${r.droppedAt?fmtDT(r.droppedAt):''}<br>
     · 사유: ${esc(r.dropReason||'-')}
@@ -3214,7 +3274,7 @@ function slaTag(r,stage){
   if(r.stage!==stage) return '';
   const d = ddays(r);
   if(d===null) return '';
-  if(d<0) return `<span class="badge b-overdue">기한 ${-d}일 초과</span>`;
+  if(d<0) return overBadge(r);
   return `<span class="badge b-amber">기한 D-${d} (${fmtD(deadline(r))}까지)</span>`;
 }
 function viewImg(i, key){
@@ -5404,6 +5464,7 @@ async function recalcOverduesBySla(baseOld, dry){
     const od = r.overdues||[]; if(!od.length) continue;
     let changed=false; const next=[];
     for(const o of od){
+      if(o.cause==='store'){ next.push(o); continue; }   /* 점포 승인 지연 기록은 업체 기한과 무관 — 그대로 둔다 */
       const before = o.sla!=null ? o.sla : (baseOld ? baseOld[o.stage] : null);
       const cur = state.cfg.sla[o.stage]||3;
       if(before==null || cur<=before){ next.push(o); continue; }
@@ -8519,12 +8580,13 @@ function exportCSV(){
   const rows = visibleReqs().map(r=>{
     const last = (r.estimates||[])[(r.estimates||[]).length-1];
     const d = ddays(r);
-    const od = (r.overdues||[]).map(o=>`${STAGE_NM[o.stage]||o.stage} ${o.days}일`).join('; ');
+    const od = (r.overdues||[]).map(o=>o.cause==='store' ? `${STAGE_NM[o.stage]||o.stage} 점포승인 ${o.storeDays||0}일${o.days?`(업체 ${o.days}일)`:''}` : `${STAGE_NM[o.stage]||o.stage} ${o.days}일`).join('; ');
+    const oi = overInfo(r);
     const wi = wInfo(r);
     return [r.id, REQ_KIND_NM[r.kind||'fix'], r.openDate?fmtD(r.openDate):'', r.openType||'', r.builder||'',
       r.brand||'', r.storeType||'', wi?wi.nm:'', wi?fmtD(wi.end):'', wi?wi.left:'', wi?(wi.inW?'하자기간내':'경과'):'',
       r.store, r.title, r.urgency, r.dept||'', reqVendor(r), fmtD(r.createdAt), waitLabel(r),
-      (r.stage==='DONE'||r.stage==='DROPPED')?'-':(d<0?`기한초과 ${-d}일`:`D-${d}`), last?last.amount:'',
+      (r.stage==='DONE'||r.stage==='DROPPED')?'-':(oi?(oi.cause==='store'?`점포 승인 지연 ${oi.storeDays}일`:`${OVER_NM[oi.cause]} ${oi.days}일`):`D-${d}`), last?last.amount:'',
       r.surveySkipped?'미실측('+(r.surveySkipReason||'')+')':(r.surveyDate?fmtD(r.surveyDate):''), r.constStart?fmtD(r.constStart):'', r.constEnd?fmtD(r.constEnd):'',
       r.schedStatus==='승인'?`승인(${r.schedBy||''})`:(r.schedStatus||''), r.workStart?fmtDT(r.workStart):'', r.workEnd?fmtDT(r.workEnd):'', r.completedAt?fmtD(r.completedAt):'',
       r.workHours==='gt4'?'4시간 초과':(r.workHours==='le4'?'4시간 이내':''), r.mgrStay?'확인':'',
