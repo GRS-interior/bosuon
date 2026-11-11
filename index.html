@@ -665,7 +665,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.11.11';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.11.12';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -854,7 +854,28 @@ const specAddList = () => (state.specAdd||[]).filter(x=>!x.off && !x.ovr);
 const SPEC_META = ['ovr','edits','by','at','id','reqId','reqCo','reqPrice','apvReason','attN','note','off'];
 function specOverrides(){ const m={}; (state.specAdd||[]).forEach(x=>{ if(x.ovr) m[x.g+'|'+x.c]=x; }); return m; }
 function specApply(m, o){ const r={...m}; Object.keys(o).forEach(k=>{ if(!SPEC_META.includes(k)) r[k]=o[k]; }); r.mod=true; return r; }
-const specMasterRaw = () => (window.SPEC_MASTER||[]).concat(PF_MASTER);
+/* ── 타일 박스 단위 (2026-11-11, 우석타일 포장 기준표) ──
+   bx = 1박스 장수, bm = 1박스 ㎡ (타일 1장 면적 × 장수, 메지 제외), bw = 1박스 무게(kg).
+   품목표·견적 품목 선택 줄에 「1박스 = n㎡ · 금액」으로 표시하고, 설정 품목표 수정에서 고칠 수 있다(덮어쓰기 config/specAdd).
+   표와 다른 값: LO-TL-02 는 업체표 1㎡(메지포함)이나 순면적 0.855 / KKD-TL-04 업체표 1㎡, 순면적 0.749 / RIA-TL-04 는 300X300 시트 20장 기준 1.8㎡ / RIA-TL-06 은 장수 누락 → 1.44㎡ 역산 16장. */
+const TILE_BOX = {
+  'LO-TL-01':{bx:4,  bm:1.44, bw:32}, 'LO-TL-02':{bx:38, bm:0.855,bw:23}, 'LO-TL-03':{bx:16, bm:1.44, bw:22}, 'LO-TL-04':{bx:15, bm:1.5,  bw:20},
+  'RIA-TL-01':{bx:8, bm:1.44, bw:32}, 'RIA-TL-02':{bx:50,bm:1.5,  bw:21}, 'RIA-TL-03':{bx:50,bm:1.5,  bw:21}, 'RIA-TL-04':{bx:20,bm:1.8,  bw:22},
+  'RIA-TL-05':{bx:27,bm:0.81, bw:12.5},'RIA-TL-06':{bx:16,bm:1.44,bw:22},
+  'KKD-TL-01':{bx:4, bm:1.44, bw:29}, 'KKD-TL-02':{bx:11,bm:0.99, bw:19}, 'KKD-TL-03':{bx:16,bm:1.44, bw:22}, 'KKD-TL-04':{bx:52,bm:0.749,bw:17}, 'KKD-TL-06':{bx:67,bm:0.965,bw:23},
+  'AN-TL-01':{bx:4,  bm:1.44, bw:32}, 'AN-TL-02':{bx:76, bm:0.95, bw:17}
+};
+const specMasterRaw = () => (window.SPEC_MASTER||[]).map(m => (m.g==='타일' && m.bm==null && TILE_BOX[m.c]) ? {...m, ...TILE_BOX[m.c]} : m).concat(PF_MASTER);
+const fmtNum = n => Number(n).toLocaleString('ko-KR', {maximumFractionDigits:3});
+/* 「1박스 = 1.44㎡ · 4장 · 32kg · 11,376원」 */
+function boxLine(x, withPrice){
+  if(!x || x.g!=='타일' || !(x.bm>0)) return '';
+  const p = [`1박스 = ${fmtNum(x.bm)}㎡`];
+  if(x.bx>0) p.push(`${fmtNum(x.bx)}장`);
+  if(x.bw>0) p.push(`${fmtNum(x.bw)}kg`);
+  if(withPrice && x.p>0) p.push(`${money(Math.round(x.p*x.bm))}/박스`);
+  return p.join(' · ');
+}
 function specMasterAll(includeOff){
   const ov = specOverrides();
   return specMasterRaw().map(m=>{ const o=ov[m.g+'|'+m.c]; if(!o) return m; if(o.off) return includeOff?{...specApply(m,o), off:true}:null; return specApply(m,o); }).filter(Boolean);
@@ -6256,7 +6277,8 @@ function splRowsHtml(rows){
         <b>${esc(x.c)} <span style="color:var(--sub);font-weight:600">${esc(x.b||'')}</span>
           ${x.add?' <span class="badge b-green" style="font-size:10px">신규</span>':''}${x.mod?' <span class="badge b-blue" style="font-size:10px">수정</span>':''}${x.off?' <span class="badge b-gray" style="font-size:10px">숨김</span>':''}</b>
         <span>${esc(x.n||'')}</span>
-        <span class="sm">${esc(oqSpecLine(x))}</span>
+        <span class="sm">${esc(oqSpecLine(x,true))}</span>
+        ${boxLine(x,true)?`<span class="sm" style="color:var(--ink);font-weight:700">📦 ${esc(boxLine(x,true))}</span>`:''}
       </span>
       <span class="sp">${x.p>0?money(x.p):'<b style="color:var(--amber)">단가 미정</b>'}<small>/${esc(x.u||'EA')}</small></span>
     </button>`).join('') : '<div class="empty">검색 결과가 없습니다</div>';
@@ -6314,7 +6336,9 @@ function specEditModal(cat, code){
          <div style="display:flex;gap:6px">${f('smSz','외경',x.sz,'Ø120')}${f('smCut','타공',x.cut,'Ø100')}</div>
          <div style="display:flex;gap:6px">${f('smLm','광량',x.lm)}${f('smAng','조사각도',x.ang)}</div>`
       : cat==='타일' ? `<div style="display:flex;gap:6px">${f('smSz','규격',x.sz,'600X1200X10T')}${f('smMat','재질',x.mat,'자기질')}</div>
-         <div style="display:flex;gap:6px">${f('smAb','흡수율',x.ab)}${f('smSl','미끄럼저항',x.sl)}</div>`
+         <div style="display:flex;gap:6px">${f('smAb','흡수율',x.ab)}${f('smSl','미끄럼저항',x.sl)}</div>
+         <div style="display:flex;gap:6px">${f('smBx','1박스 장수',x.bx,'4')}${f('smBm','1박스 ㎡',x.bm,'1.44')}${f('smBw','1박스 kg',x.bw,'32')}</div>
+         ${boxLine(x,true)?`<div class="note">📦 ${esc(boxLine(x,true))} — ㎡는 타일 1장 면적 × 장수(메지 제외). 단가(㎡) × 박스㎡ = 박스당 금액</div>`:''}`
       : `<div style="display:flex;gap:6px">${f('smSz','규격',x.sz)}${f('smMat','재질',x.mat)}</div>`}
     <label>사용 위치</label><input id="smPl" value="${esc(x.pl||'')}">
     <div style="display:flex;gap:6px">
@@ -6361,9 +6385,11 @@ async function specEditSave(cat, code){
   const nx = { n:g('smName'), pl:g('smPl'), u:g('smUnit')||'EA', p:Number(g('smPrice'))||0, sz:g('smSz') };
   if(cat==='조명'){ nx.k=g('smK'); nx.w=g('smW'); nx.cut=g('smCut'); nx.lm=g('smLm'); nx.ang=g('smAng'); }
   else { nx.mat=g('smMat'); nx.ab=g('smAb'); nx.sl=g('smSl'); }
+  if(cat==='타일'){ const num = id => { const v=g(id); return v===''?'':Number(v); }; nx.bx=num('smBx'); nx.bm=num('smBm'); nx.bw=num('smBw');
+    if([nx.bx,nx.bm,nx.bw].some(v=>v!=='' && !(v>=0))){ toast('박스 장수·㎡·kg 는 숫자로 입력해주세요'); return; } }
   if(srPhoto) nx.img = srPhoto;
   if(!nx.n){ toast('품명을 입력해주세요'); return; }
-  const NM = {n:'품명',k:'색온도',w:'소비전력',sz:cat==='조명'?'외경':'규격',cut:'타공',lm:'광량',ang:'조사각도',mat:'재질',ab:'흡수율',sl:'미끄럼저항',pl:'사용위치',u:'단위',p:'단가'};
+  const NM = {n:'품명',k:'색온도',w:'소비전력',sz:cat==='조명'?'외경':'규격',cut:'타공',lm:'광량',ang:'조사각도',mat:'재질',ab:'흡수율',sl:'미끄럼저항',pl:'사용위치',u:'단위',p:'단가',bx:'박스 장수',bm:'박스 ㎡',bw:'박스 kg'};
   const chg = Object.keys(NM).filter(k=>String(nx[k]??'')!==String(x[k]??'')).map(k=>k==='p'?`단가 ${x.p>0?money(x.p):'미정'}→${nx.p>0?money(nx.p):'미정'}`:`${NM[k]} ${x[k]||'-'}→${nx[k]||'-'}`);
   if(srPhoto) chg.push('사진 교체');
   if(!chg.length){ toast('바뀐 내용이 없습니다'); return; }
@@ -7292,7 +7318,7 @@ function oqPickRender(){
     <button class="btn sec2 blk" onclick="oqBackToQuote()">닫기</button>`);
 }
 /* 조명은 색온도·외경·타공, 타일은 규격·재질을 한 줄로 */
-function oqSpecLine(x){
+function oqSpecLine(x, noBox){
   const ok = v => v && !/^[-–—]$/.test(String(v).trim());   // PDF의 '-' 표기는 빈 값으로 본다
   const p = [];
   if(x.mk) p.push(x.mk);          // 계약 시행 전 — 규격에 공급업체(도도조명) 표기
@@ -7305,6 +7331,7 @@ function oqSpecLine(x){
     if(ok(x.sz)) p.push(x.sz);
     if(ok(x.mat)) p.push(x.mat);
     if(ok(x.pl)) p.push(x.pl);
+    if(!noBox && x.g==='타일' && x.bm>0) p.push(`1박스 ${fmtNum(x.bm)}㎡${x.bx>0?'/'+fmtNum(x.bx)+'장':''}`);
   }
   return p.join(' · ');
 }
