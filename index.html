@@ -426,6 +426,152 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
   .kakao{border-radius:16px}
   /* 시스템 띠 */
   .sysbar{font-weight:800}
+
+  /* ═══════════ 스킨 v3 「라이트」 (2026-11-17) ═══════════
+     기준: 우디디자인랩 UI 사전·토스 계열의 결 — 흰 바탕에 또렷한 검정 제목, 옅은 회색 면, 빨강은 포인트로만.
+     html[data-skin="light"] 일 때만 적용. 알림 패널·설정의 「화면 스타일」에서 클래식(빨강 헤더)과 전환. */
+  html[data-skin="light"]{
+    --bg:#F7F7F9; --card:#FFFFFF; --line:#EDEEF2; --gray-bg:#F2F3F6; --ink:#191F28; --sub:#6B7684;
+    --red:#E31B2B; --red-dark:#C4121F; --red-bg:#FFEEF0; --blue:#3182F6; --blue-bg:#E8F3FF;
+    --shadow:0 1px 2px rgba(25,31,40,.03),0 6px 20px rgba(25,31,40,.05); --radius:20px;
+  }
+  html[data-skin="light"] body{background:var(--bg)}
+  html[data-skin="light"] header{background:rgba(255,255,255,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);box-shadow:none;border-bottom:1px solid var(--line)}
+  html[data-skin="light"] .logo{color:var(--ink);font-size:21px;letter-spacing:-.7px}
+  html[data-skin="light"] .logo small{color:var(--sub);opacity:1}
+  html[data-skin="light"] .whoami{background:var(--gray-bg);color:var(--ink);backdrop-filter:none}
+  html[data-skin="light"] .bell{background:var(--gray-bg);color:var(--ink)}
+  html[data-skin="light"] .bell .cnt{background:var(--red);color:#fff;box-shadow:0 0 0 2px #fff}
+  html[data-skin="light"] .role-sel{background:var(--gray-bg);color:var(--ink)}
+  html[data-skin="light"] .appsw{padding:0 14px 8px}
+  html[data-skin="light"] .appsw button{background:var(--gray-bg);color:var(--sub)}
+  html[data-skin="light"] .appsw button.on{background:var(--ink);color:#fff}
+  html[data-skin="light"] nav{padding:0 10px 8px;gap:0}
+  html[data-skin="light"] nav button{color:var(--sub);font-weight:700;position:relative;padding:9px 12px 11px;border-radius:12px}
+  html[data-skin="light"] nav button.on{background:transparent;color:var(--ink);font-weight:800}
+  html[data-skin="light"] nav button.on::after{content:'';position:absolute;left:12px;right:12px;bottom:3px;height:3px;border-radius:3px;background:var(--ink);animation:navIn .32s var(--ease-out) both}
+  @keyframes navIn{from{transform:scaleX(.2);opacity:0}}
+  html[data-skin="light"] .chatbar{background:var(--ink);color:#fff;border-radius:16px}
+  html[data-skin="light"] .chatbar:active{background:#2C3440}
+  html[data-skin="light"] .chatbar .cb-n{background:var(--red);color:#fff}
+  html[data-skin="light"] .signbar{background:var(--red)}
+  html[data-skin="light"] .signbar .cb-n{background:#fff;color:var(--red-dark)}
+  /* 본문 */
+  html[data-skin="light"] .card{box-shadow:var(--shadow);border:none}
+  html[data-skin="light"] .role-note{background:var(--gray-bg);box-shadow:none;color:var(--sub)}
+  html[data-skin="light"] .h2{font-size:17px;letter-spacing:-.5px}
+  html[data-skin="light"] .tile{box-shadow:var(--shadow);padding:18px 8px 15px}
+  html[data-skin="light"] .tile .n{font-size:30px;letter-spacing:-1.4px}
+  html[data-skin="light"] .tile.alert{background:var(--red-bg);box-shadow:none}
+  html[data-skin="light"] .tile.alert .n{color:var(--red)} html[data-skin="light"] .tile.alert .t{color:var(--red-dark)}
+  html[data-skin="light"] .tile.alert.store{background:var(--orange-bg);box-shadow:none}
+  html[data-skin="light"] .tile.alert.store .n{color:var(--orange)} html[data-skin="light"] .tile.alert.store .t{color:#8A4A08}
+  html[data-skin="light"] .stagebar .fl{background:var(--ink)}
+  html[data-skin="light"] .stagebar .tr{background:var(--gray-bg)}
+  html[data-skin="light"] .chip{background:var(--gray-bg);box-shadow:none}
+  html[data-skin="light"] .chip.on{background:var(--ink);color:#fff}
+  html[data-skin="light"] .chips button{background:var(--gray-bg);box-shadow:none}
+  html[data-skin="light"] .chips button.on{background:var(--ink);color:#fff}
+  html[data-skin="light"] .search input{background:var(--gray-bg);box-shadow:none;border-radius:16px}
+  html[data-skin="light"] .btn{border-radius:16px}
+  html[data-skin="light"] .btn:not(.sec2):not(.grn):not(.dl):not(.delx){box-shadow:none}
+  html[data-skin="light"] .btn.sec2{background:var(--gray-bg);color:var(--ink)}
+  html[data-skin="light"] .btn.sm{border-radius:11px}
+  html[data-skin="light"] .minibar i{background:var(--gray-bg)}
+  html[data-skin="light"] .minibar i.cur{background:var(--ink)}
+  html[data-skin="light"] .req h3{font-size:16.5px;letter-spacing:-.5px}
+  html[data-skin="light"] .step.cur .dot{background:var(--ink);box-shadow:0 0 0 5px var(--gray-bg)} html[data-skin="light"] .step.cur{color:var(--ink)}
+  html[data-skin="light"] .hitem::before{background:var(--ink)}
+  html[data-skin="light"] .noti{background:var(--gray-bg);box-shadow:none}
+  html[data-skin="light"] .noti.over{background:var(--red-bg)}
+  html[data-skin="light"] .modal-in{border-radius:28px 28px 0 0}
+  html[data-skin="light"] .toast{background:var(--ink);border-radius:16px;box-shadow:0 12px 30px rgba(25,31,40,.22)}
+  html[data-skin="light"] .empty{background:var(--gray-bg);border-radius:var(--radius);padding:44px 16px;font-weight:700;color:var(--sub)}
+  html[data-skin="light"] .unsum{background:#FFF8E1;border:none}
+  html[data-skin="light"] .roomrow.unread{background:#fff;border-left:none;box-shadow:0 0 0 1.5px var(--ink) inset}
+  html[data-skin="light"] .roomrow.unread .rname{color:var(--ink)}
+  html[data-skin="light"] #chatMsgs{background:var(--gray-bg);border-radius:18px}
+  html[data-skin="light"] .msg.me{background:var(--ink)}
+  html[data-skin="light"] .msg.them{border:none;box-shadow:0 1px 2px rgba(25,31,40,.06)}
+  html[data-skin="light"] .kindtab button.on{border-color:var(--ink);background:var(--gray-bg);color:var(--ink)}
+  html[data-skin="light"] .rolebtn.on{border-color:var(--ink);background:var(--gray-bg);color:var(--ink)}
+  html[data-skin="light"] input:focus,html[data-skin="light"] select:focus,html[data-skin="light"] textarea:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(25,31,40,.08)}
+  /* 로그인 — 흰 바탕, 왼쪽 정렬 큰 제목 */
+  html[data-skin="light"] #login{background:#fff;align-items:flex-start;padding:0}
+  html[data-skin="light"] .login-card{box-shadow:none;border-radius:0;max-width:480px;padding:52px 24px 40px;margin:0 auto}
+  html[data-skin="light"] .login-card .lg{text-align:left;font-size:34px;color:var(--ink);letter-spacing:-1.4px;line-height:1.15}
+  html[data-skin="light"] .login-card .ds{text-align:left;font-size:14px;margin-bottom:22px}
+  html[data-skin="light"] .gate{background:var(--gray-bg);border:none;border-radius:20px;padding:18px}
+  html[data-skin="light"] .gate .gw{background:#fff;color:var(--sub)}
+  html[data-skin="light"] .kakao{background:#FFF4CC}
+  /* 화면 스타일 전환 스위치 (알림 패널·설정) */
+  .skinsw{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--sub);margin:4px 0 12px}
+  .skinsw .seg{display:flex;background:var(--gray-bg);border-radius:99px;padding:3px;margin-left:auto}
+  .skinsw .seg button{padding:5px 12px;border-radius:99px;font-size:12px;font-weight:800;color:var(--sub)}
+  .skinsw .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+  /* ═══════════ 글자·숫자 모션 (2026-11-17, 스노우딜의 모션 문법을 가져옴) ═══════════
+     글자: 제목이 화면에 보일 때 글자 하나씩 올라오며 등장(.tx .ch), 대시보드 머리글의 단어가 교체(.rot .rw), 입력칸 안내문 타이핑(.ty)
+     숫자: 타일 숫자는 55%→100% 로 세어 올라감, 실시간 갱신으로 바뀐 숫자는 통통(.bump)
+     입체: 빨강 타일·채팅 띠에 광택이 지나가고(sheen), 알림 개수는 맥박(pulse). 「동작 줄이기」면 글자는 그대로 보이고 움직임만 꺼진다. */
+  .tws{display:inline}
+  .wd{display:inline-block;white-space:nowrap}
+  .ch{display:inline-block}
+  .rot{position:relative;isolation:isolate;display:inline-grid;vertical-align:bottom;color:var(--red)}
+  .rot::before{content:"";position:absolute;z-index:-1;left:-.06em;right:-.06em;bottom:.04em;height:.4em;border-radius:.1em;background:var(--red-bg)}
+  .rw{grid-area:1/1;display:inline-flex;white-space:nowrap}
+  /* 대시보드 머리글 */
+  .hero{padding:4px 4px 14px}
+  .hero .hgreet{font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:4px}
+  .hero h1{font-size:25px;font-weight:900;letter-spacing:-.9px;line-height:1.25;margin:0;text-wrap:balance}
+  .hero h1 small{display:block;font-size:13px;font-weight:600;color:var(--sub);letter-spacing:-.2px;margin-top:6px}
+  /* 입체감 — 빨강 타일·버튼은 아래로 길게 떨어지는 그림자 + 윗면 하이라이트 */
+  .tile.alert,.chatbar,.btn:not(.sec2):not(.grn):not(.dl):not(.delx){position:relative;isolation:isolate;overflow:hidden}
+  .tile.alert{box-shadow:0 18px 28px -16px rgba(227,27,43,.75),inset 0 1px 0 rgba(255,255,255,.28)}
+  .tile.alert.store{box-shadow:0 18px 28px -16px rgba(242,122,26,.75),inset 0 1px 0 rgba(255,255,255,.28)}
+  .btn:not(.sec2):not(.grn):not(.dl):not(.delx){box-shadow:0 14px 22px -12px rgba(227,27,43,.6),inset 0 1px 0 rgba(255,255,255,.22)}
+  .chatbar{box-shadow:0 14px 24px -14px rgba(60,30,0,.6),inset 0 1px 0 rgba(255,255,255,.45)}
+  .tile.alert::after,.chatbar::after{content:"";position:absolute;z-index:1;inset:0 auto 0 0;width:38%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:translateX(-130%) skewX(-18deg)}
+  .bump{animation:bump .55s var(--ease-spring)}
+  @keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.22)}100%{transform:scale(1)}}
+  .skelmsg{text-align:center;color:var(--sub);font-weight:700;font-size:13px;padding:6px 0 14px}
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes chin{from{opacity:0;transform:translateY(.62em) scale(.92)}}
+    @keyframes rwin{from{opacity:0;transform:translateY(.7em)}}
+    @keyframes rwout{to{opacity:0;transform:translateY(-.6em)}}
+    @keyframes markx{from{transform:scaleX(0)}}
+    @keyframes sheen{0%,55%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(420%) skewX(-18deg)}}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,212,0,.8)}70%,100%{box-shadow:0 0 0 9px rgba(255,212,0,0)}}
+    @keyframes pulsered{0%{box-shadow:0 0 0 0 rgba(227,27,43,.6)}70%,100%{box-shadow:0 0 0 9px rgba(227,27,43,0)}}
+    @keyframes up{from{opacity:0;transform:translateY(16px)}}
+    @keyframes blink{50%{opacity:0}}
+    @keyframes msgIn{from{opacity:0;transform:translateY(10px) scale(.95)}}
+    @keyframes ringPulse{0%{transform:scale(.7);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+    @keyframes pop{40%{transform:translateY(-3px) scale(1.1)}}
+    .tx:not(.in) .ch{opacity:0}
+    .tx.in .ch{animation:chin .56s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*26ms)}
+    .rw.inn .ch{animation:rwin .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*55ms + var(--d,0ms))}
+    .rw.out .ch{animation:rwout .34s ease-in forwards;animation-delay:calc(var(--i)*30ms)}
+    .rot::before{transform-origin:0 50%;animation:markx .5s .5s cubic-bezier(.2,.8,.2,1) backwards}
+    .tile.alert::after,.chatbar::after{animation:sheen 4.5s 1s ease-in-out infinite}
+    .bell .cnt{animation:pulse 1.8s ease-out infinite}
+    .chatbar .cb-n{animation:pulsered 1.8s ease-out infinite}
+    .signbar .cb-n{animation:none}
+    .io{opacity:0} .io.in{opacity:1;animation:up .42s cubic-bezier(.2,.7,.2,1) backwards}
+    .msg.new{animation:msgIn .34s var(--ease-spring) both}
+    .step.cur .dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--red);opacity:0;animation:ringPulse 1.3s ease-out 2}
+    nav button.on.pop{animation:pop .35s ease}
+    .ty-caret{display:inline-block;width:2px;height:1em;background:currentColor;vertical-align:-.15em;margin-left:1px;animation:blink 1s steps(1) infinite}
+    .login-card .lg{text-shadow:.02em .02em 0 rgba(227,27,43,.18),.04em .04em 0 rgba(227,27,43,.14),.06em .06em 0 rgba(227,27,43,.1),.08em .08em 0 rgba(227,27,43,.06)}
+  }
+  /* 스켈레톤 로딩 — 「서버 연결 중…」 글자 대신 회색 카드가 반짝인다 */
+  .skel{background:var(--card);border-radius:var(--radius);padding:18px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .skel i,.skelt i{display:block;border-radius:8px;background:linear-gradient(90deg,var(--gray-bg) 25%,#E6E7EB 37%,var(--gray-bg) 63%);background-size:400% 100%;animation:shimmer 1.3s ease infinite}
+  .skelt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .skelt div{background:var(--card);border-radius:18px;padding:18px 12px;box-shadow:var(--shadow)}
+  @keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+  @media(max-width:520px){ .skelt{grid-template-columns:repeat(2,1fr)} }
+
   /* ===== 모션 (2026-10-13) — 눌림 반응 · 화면 전환 · 시트 올라오기 =====
      화면 전환 효과는 사용자가 이동할 때(go)만 붙인다. 실시간 갱신으로 다시 그려질 때는 움직이지 않는다. */
   :root{ --ease-out:cubic-bezier(.22,.8,.24,1); --ease-spring:cubic-bezier(.34,1.3,.5,1); }
@@ -525,6 +671,12 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
   .msg.them{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
   .msg .mwho{font-size:11px;font-weight:800;color:var(--blue);margin-bottom:2px}
   .msg .mts{font-size:10px;opacity:.6;margin-top:3px;text-align:right}
+  /* 읽음 표시 (2026-11-17) — 말풍선 아래 상대 당사자별 읽음/안 읽음 */
+  .mread{font-size:10.5px;margin:-4px 0 10px;display:flex;gap:4px;flex-wrap:wrap}
+  .mread.me{justify-content:flex-end}
+  .mread span{border-radius:6px;padding:1px 6px;font-weight:700;background:#fff;border:1px solid var(--line);color:var(--sub)}
+  .mread span.rd{color:var(--green);border-color:transparent;background:var(--green-bg)}
+  .rseen{font-size:10.5px;font-weight:700;color:var(--green);margin-top:2px}
 
   /* ===== 점포 검색 선택 ===== */
   .spwrap{position:relative}
@@ -665,7 +817,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.11.12';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.11.17e';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -1518,17 +1670,72 @@ const store = {
     if(LIVE){
       await FB.addDoc(FB.collection(fs,'chats',roomId(room),'messages'), msg);
       await FB.setDoc(FB.doc(fs,'chats',roomId(room)),
-        {name:room, lastMsg:msg.text, lastTs:msg.ts, lastBy:msg.author, msgN:FB.increment(1)}, {merge:true});
+        {name:room, lastMsg:msg.text, lastTs:msg.ts, lastBy:msg.author, lastRole:msg.role||null, msgN:FB.increment(1), seen:{[partyKey()]:{ts:msg.ts, by:msg.author, at:msg.ts}}}, {merge:true});
     } else {
       if(!demoChats.msgs[room]) demoChats.msgs[room]=[];
       demoChats.msgs[room].push(msg);
       const prevN = (demoChats.meta[room]||{}).msgN || 0;
-      demoChats.meta[room] = {name:room, lastMsg:msg.text, lastTs:msg.ts, lastBy:msg.author, msgN:prevN+1};
+      const prevSeen = (demoChats.meta[room]||{}).seen || {};
+      demoChats.meta[room] = {name:room, lastMsg:msg.text, lastTs:msg.ts, lastBy:msg.author, lastRole:msg.role||null, msgN:prevN+1, seen:{...prevSeen, [partyKey()]:{ts:msg.ts, by:msg.author, at:msg.ts}}};
       if(demoChats.msgCb && demoChats.msgCb.room===room) demoChats.msgCb.cb(demoChats.msgs[room].slice());
+      if(demoChats.roomCb) demoChats.roomCb(demoRoomMetas());
+    }
+  },
+  /* 읽음 표시 (2026-11-17): 방 문서 seen.<당사자> = {ts: 읽은 마지막 메시지 시각, by, at}. 같은 역할(점포·토마토세븐·본사…) 중 한 명이라도 읽으면 그 당사자는 읽음. */
+  async markSeen(room, ts){
+    const me = partyKey(); if(!me || !ts) return;
+    const m = roomMeta(room);
+    const cur = ((m && m.seen) || {})[me];
+    if(cur && cur.ts >= ts) return;                      /* 이미 여기까지 읽음 — 쓰기 생략 */
+    const rec = {ts, by:actorLabel(), at:now()};
+    if(LIVE){
+      await FB.setDoc(FB.doc(fs,'chats',roomId(room)), {seen:{[me]:rec}}, {merge:true});
+    } else {
+      const mm = demoChats.meta[room] = demoChats.meta[room] || {name:room};
+      mm.seen = {...(mm.seen||{}), [me]:rec};
       if(demoChats.roomCb) demoChats.roomCb(demoRoomMetas());
     }
   }
 };
+/* 채팅 당사자 키 — 역할 단위. 시공사(builder)는 회사별로 구분 */
+function partyKey(){ const r=role(); if(!r) return ''; return r==='builder' ? 'builder:'+myCo() : r; }
+function partyNm(key, room){
+  if(key==='store') return '점포';
+  if(key==='vendor') return storeVendor(room);
+  if(key==='hq') return '본사';
+  if(key==='branch') return BRANCH_NM;
+  if(key.startsWith('builder:')) return key.slice(8)||'시공사';
+  return key;
+}
+/* 메시지 작성자의 당사자 키 (예전 메시지는 role 이 없을 수 있어 라벨로 추정) */
+function msgParty(m){
+  if(m.role==='builder') return 'builder:'+String(m.author||'').replace(/\(.*$/,'');
+  if(m.role) return m.role;
+  const a = String(m.author||'');
+  if(a.startsWith('점포(')) return 'store';
+  if(a.startsWith('본사담당(')) return 'hq';
+  if(a.startsWith(BRANCH_NM+'(')) return 'branch';
+  const co = a.replace(/\(.*$/,'');
+  return VENDORS.includes(co) || !co ? 'vendor' : 'builder:'+co;
+}
+/* 이 방의 당사자 목록: 점포·시공업체(+인천공항은 지점) 기본, 그 외는 글을 썼거나 읽은 적이 있는 당사자만 */
+function roomParties(room, msgs){
+  const set = new Set(['store','vendor']); if(isICN(room)) set.add('branch');
+  (msgs||[]).forEach(m=>set.add(msgParty(m)));
+  Object.keys(((roomMeta(room)||{}).seen)||{}).forEach(k=>set.add(k));
+  return [...set];
+}
+const partySeenTs = (room, key) => ((((roomMeta(room)||{}).seen)||{})[key]||{}).ts || 0;
+/* 말풍선 아래 읽음 줄: 작성자 당사자와 나 자신은 빼고, 나머지 당사자의 읽음/안 읽음 */
+const READ_SINCE = new Date('2026-11-17T00:00:00+09:00').getTime();   /* 이전 메시지는 읽음 기록이 없어 표시하지 않는다 */
+function readLineHtml(room, m, msgs){
+  if(!(m.ts >= READ_SINCE)) return '';
+  const author = msgParty(m), me = partyKey();
+  const others = roomParties(room, msgs).filter(k=>k!==author && k!==me);
+  if(!others.length) return '';
+  const chips = others.map(k=>{ const rd = partySeenTs(room,k) >= m.ts; return `<span class="${rd?'rd':''}">${esc(partyNm(k,room))} ${rd?'읽음':'안 읽음'}</span>`; });
+  return `<div class="mread ${author===me?'me':''}">${chips.join('')}</div>`;
+}
 /* 역할별 접수건 구독 — 점포는 자기 점포 것만 받아 서버 사용량을 대폭 줄임 (1,500개 점포 대응) */
 function subscribeReqs(onReqs){
   if(!LIVE) return;
@@ -2182,6 +2389,7 @@ function showLogin(){
   if(lv) lv.innerHTML = `앱 버전 ${APP_VERSION} · 화면이 이상하면 <a href="#" onclick="hardReload();return false" style="color:var(--sub);text-decoration:underline">최신 버전으로 새로고침</a>`;
   const li = document.getElementById('lgInstall');
   if(li) li.style.display = isStandaloneApp() ? 'none' : '';
+  animateText(document.getElementById('login'));
   backGate();
   document.getElementById('login').classList.add('open');
   document.getElementById('main').innerHTML='';
@@ -2287,6 +2495,7 @@ function openModal(html){
   const md = document.getElementById('modal');
   clearTimeout(md._ct); md.classList.remove('closing');
   document.getElementById('modalIn').innerHTML=html; md.classList.add('open');
+  animateText(document.getElementById('modalIn'));
 }
 function modalOpen(){ return document.getElementById('modal').classList.contains('open'); }
 const R = id => state.reqs.find(x=>x.id===id);
@@ -2370,13 +2579,15 @@ function render(){
 
   const n = visibleReqs().filter(isOver).length;
   const cEl = document.getElementById('notiCnt');
+  if(cEl.textContent !== String(n) && n) bumpEl(cEl);
   cEl.style.display = n? 'flex':'none'; cEl.textContent = n;
 
   const m = document.getElementById('main');
-  if(!state.ready){ m.innerHTML = '<div class="empty">서버 연결 중…</div>'; return; }
+  const prevTiles = tileSnapshot(m);
+  if(!state.ready){ if(!m.querySelector('.skelt')) m.innerHTML = skeletonHtml('서버 연결 중…'); return; }
   /* 발주 탭인데 아직 발주 목록이 안 왔으면 상태를 알려준다 (조용히 빈 화면이 되지 않도록) */
   if(LIVE && isOrderApp(state.app) && !state.ordersReady && state.view!=='onew' && state.view!=='board' && state.view!=='post'){
-    m.innerHTML = '<div class="empty">발주 목록을 불러오는 중…</div>'; return;
+    if(!m.querySelector('.skelt')) m.innerHTML = skeletonHtml('발주 목록을 불러오는 중…'); return;
   }
   if(state.view==='dash') m.innerHTML = vDash();
   else if(state.view==='list') m.innerHTML = vList();
@@ -2407,6 +2618,147 @@ function render(){
   /* 검색창에 입력 중이었다면(실시간 갱신으로 다시 그려진 경우) 커서를 그 자리로 되돌린다 */
   if(focusedId && SEARCH_IDS.includes(focusedId)) refocusSearch(focusedId);
   if(state.view==='chatroom') renderChatMsgs();
+  afterPaint(m, prevTiles);
+}
+
+/* ===== 화면 스타일 (2026-11-17) — classic(빨강 헤더) / light(흰 바탕). 기본 light, localStorage bosuon_skin ===== */
+function getSkin(){ try{ return localStorage.getItem('bosuon_skin') || 'classic'; }catch(e){ return 'classic'; } }   /* 기본 클래식 — 기존 빨강 톤 유지 (사용자 결정 11/17) */
+function applySkin(){
+  const k = getSkin();
+  document.documentElement.setAttribute('data-skin', k);
+  document.querySelectorAll('#skinSeg button, #skinSeg2 button').forEach(b=>b.classList.toggle('on', b.textContent===(k==='light'?'라이트':'클래식')));
+}
+function setSkin(k){ try{ localStorage.setItem('bosuon_skin', k); }catch(e){} applySkin(); toast(k==='light'?'라이트 스타일로 바꿨어요':'클래식 스타일로 바꿨어요'); }
+function skinSetHtml(){
+  const k = getSkin();
+  return `<div class="card"><div class="h2">🎨 화면 스타일</div>
+    <div class="note" style="margin:0 0 10px">이 기기에서만 적용됩니다. 기본은 클래식(빨강 헤더). 라이트는 흰 바탕·검정 제목 시안으로, 비교해 보고 싶을 때만.</div>
+    <div class="skinsw" style="margin:0"><span class="seg" id="skinSeg2" style="margin-left:0"><button class="${k==='classic'?'on':''}" onclick="setSkin('classic')">클래식</button><button class="${k==='light'?'on':''}" onclick="setSkin('light')">라이트</button></span></div></div>`;
+}
+applySkin();
+
+/* ===== 글자·숫자 모션 (2026-11-17) — 스노우딜(snowdeal.github.io)에서 쓴 방식 그대로 =====
+   render() 가 화면(view+app+id)을 처음 그릴 때만 돈다. 실시간 갱신·1분 타이머로 다시 그릴 때는 숫자가 바뀐 타일만 통통 튄다. */
+const MOTION = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionOK = () => MOTION;
+/* 제목이 화면에 들어올 때 글자가 하나씩 등장 — IntersectionObserver 로 보일 때 .in */
+const txIO = MOTION && 'IntersectionObserver' in window
+  ? new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); txIO.unobserve(e.target); } }), {rootMargin:'0px 0px -6% 0px'})
+  : null;
+const chars = (w, cls) => { const sp=document.createElement('span'); sp.className=cls; [...w].forEach((c,j)=>{ const k=document.createElement('span'); k.className='ch'; k.style.setProperty('--i', j); k.textContent=(c===' '?'\u00A0':c); sp.append(k); }); return sp; };
+function txSplit(el){
+  if(!el || el.dataset.tx) return; el.dataset.tx = '1';
+  if(!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.replace(/\s+/g,' ').trim());
+  let i = 0;
+  [...el.childNodes].filter(n=>n.nodeType===3 && n.textContent.trim()).forEach(n=>{
+    const wrap = document.createElement('span'); wrap.className = 'tws'; wrap.setAttribute('aria-hidden','true');
+    n.textContent.split(/(\s+)/).forEach(w=>{
+      if(!w) return;
+      if(/^\s+$/.test(w)){ wrap.append(' '); return; }
+      const sp = chars(w, 'wd'); [...sp.children].forEach(k=>k.style.setProperty('--i', Math.min(i++, 28))); wrap.append(sp);
+    });
+    n.replaceWith(wrap);
+  });
+  el.classList.add('tx'); if(txIO) txIO.observe(el); else el.classList.add('in');
+}
+const splitWords = txSplit;
+function animateText(root){
+  if(!MOTION || !root) return;
+  [...root.querySelectorAll('.hero h1, .h2, h3, .sec .st, .gnow, .login-card .lg, .login-card .ds, .gate .gt, .modal-in > h2')]
+    .slice(0, 48).forEach(el=>{ if((el.textContent||'').length <= 70) txSplit(el); });
+}
+/* 단어 교체 — <span class="rot" data-words="a|b|c"> 안의 글자가 올라오며 바뀐다 */
+let rotT;
+function rotStart(){
+  clearInterval(rotT); const el = document.querySelector('#main .rot'); if(!el || !MOTION) return;
+  const ws = el.dataset.words.split('|'); if(ws.length<2) return; let i = 0;
+  rotT = setInterval(()=>{
+    if(!el.isConnected){ clearInterval(rotT); return; }
+    if(document.hidden || el.offsetParent===null) return;
+    i = (i+1)%ws.length;
+    const old = el.querySelector('.rw:not(.out)'), nw = chars(ws[i], 'rw inn');
+    if(old){ old.classList.add('out'); setTimeout(()=>old.remove(), 460); }
+    el.append(nw);
+  }, 2300);
+}
+function rotHtml(words){ const ws = words.filter(Boolean); if(!ws.length) return ''; const first = chars(ws[0], 'rw inn'); first.style.setProperty('--d','260ms'); return `<span class="rot" data-words="${esc(ws.join('|'))}" aria-label="${esc(ws.join(', '))}">${first.outerHTML}</span>`; }
+/* 입력칸 안내문 타이핑 — data-ty="문장1|문장2" 를 가진 input 의 placeholder 를 한 글자씩 */
+function tyRun(el){
+  const ws = (el.dataset.ty||'').split('|').filter(Boolean); if(!ws.length) return;
+  const base = el.dataset.tyBase || ''; if(!MOTION){ el.placeholder = base + ws[0]; return; }
+  let w=0, n=0, dir=1, hold=0;
+  const tick = ()=>{
+    if(!el.isConnected) return;
+    if(document.hidden || el.offsetParent===null || document.activeElement===el || el.value){ setTimeout(tick, 600); return; }
+    if(hold>0){ hold--; setTimeout(tick, 60); return; }
+    n += dir; el.placeholder = base + ws[w].slice(0,n) + (dir>0?'|':'');
+    if(dir>0 && n>=ws[w].length){ dir=-1; hold=28; el.placeholder = base + ws[w]; }
+    else if(dir<0 && n<=0){ dir=1; w=(w+1)%ws.length; hold=5; }
+    setTimeout(tick, dir>0?58:20);
+  };
+  tick();
+}
+function countUp(el, to, dur){
+  const from = to>60 ? Math.round(to*.55) : 0, t0 = performance.now(), fmt = n => Math.round(n).toLocaleString('ko-KR');
+  const step = t => { const k = Math.min(1, (t-t0)/dur), e = 1-Math.pow(1-k, 3); el.textContent = fmt(from+(to-from)*e); if(k<1 && el.isConnected) requestAnimationFrame(step); else el.textContent = fmt(to); };
+  requestAnimationFrame(step);
+}
+function animateNumbers(root){
+  if(!MOTION || !root) return;
+  root.querySelectorAll('.tile .n').forEach(el=>{
+    const raw = el.textContent.trim(); if(!/^\d[\d,]*$/.test(raw)) return;
+    const to = Number(raw.replace(/,/g,'')); if(!(to>0) || to>99999) return;
+    countUp(el, to, 700);
+  });
+}
+/* 첫 화면 아래쪽 카드는 스크롤해서 보일 때 올라온다 */
+const ioIO = MOTION && 'IntersectionObserver' in window
+  ? new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); ioIO.unobserve(e.target); } }), {rootMargin:'0px 0px -4% 0px'})
+  : null;
+function observeBelowFold(root){
+  if(!ioIO || !root) return;
+  const kids = [...root.children].slice(8, 60);
+  kids.forEach(k=>{ if(k.classList.contains('io')) return; k.classList.add('io'); ioIO.observe(k); });
+  setTimeout(()=>kids.forEach(k=>k.classList.add('in')), 2500);   /* 안전장치 — 어떤 이유로든 관찰이 안 되면 그냥 보이게 */
+}
+function tileSnapshot(root){
+  const m = {}; if(!root) return m;
+  root.querySelectorAll('.tile').forEach(t=>{ const l=t.querySelector('.t'), n=t.querySelector('.n'); if(l&&n) m[l.textContent.trim()] = n.textContent.trim(); });
+  return m;
+}
+function bumpChanged(root, prev){
+  if(!MOTION || !root) return;
+  root.querySelectorAll('.tile').forEach(t=>{
+    const l=t.querySelector('.t'), n=t.querySelector('.n'); if(!l||!n) return;
+    const k = l.textContent.trim();
+    if(k in prev && prev[k] !== n.textContent.trim()){ n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); }
+  });
+}
+function bumpEl(el){ if(!el || !MOTION) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+/* render() 끝에서 호출 — 화면이 바뀌었으면 글자·숫자 모션, 아니면 바뀐 숫자만 bump. 타이핑 안내문은 새 입력칸마다 시작 */
+function afterPaint(root, prevTiles){
+  const key = state.view + '|' + state.app + '|' + (state.detailId||state.orderId||'');
+  if(state._paintKey !== key){ state._paintKey = key; animateText(root); animateNumbers(root); observeBelowFold(root); rotStart(); }
+  else { bumpChanged(root, prevTiles); if(MOTION && root.querySelector('.rot') && !rotT) rotStart(); }
+  if(root) root.querySelectorAll('input[data-ty]:not([data-on])').forEach(el=>{ el.dataset.on='1'; tyRun(el); });
+}
+/* 대시보드 머리글 — 지금 챙길 일을 단어 교체로 */
+function heroHtml(items, sub){
+  if(role()==='hq' || role()==='branch') return '';   /* 본사 화면에는 머리글을 두지 않는다 (사용자 결정 11/17 — 팀장 눈에 띄는 '0건' 문구 방지) */
+  const u = state.user || {}; const h = new Date().getHours();
+  const greet = h<11 ? '좋은 아침이에요' : h<18 ? '오늘도 수고 많으세요' : '늦은 시간까지 고생이 많으세요';
+  const words = items.filter(x=>x[1]>0).map(x=>`${x[0]} ${x[1]}건`);
+  return `<div class="hero">
+    <div class="hgreet">👋 ${esc(u.name||'')}님, ${greet}</div>
+    <h1>${words.length ? `지금 챙길 일 ${rotHtml(words)}` : '지금 챙길 일이 없어요 👍'}<small>${esc(sub||'')}</small></h1>
+  </div>`;
+}
+function skeletonHtml(msg){
+  const bar = (w,h) => `<i style="width:${w};height:${h||'12px'};margin-top:8px"></i>`;
+  return `<div class="skelt">${[1,2,3,4].map(()=>`<div><i style="width:46%;height:26px;margin:0 auto"></i><i style="width:70%;height:10px;margin:10px auto 0"></i></div>`).join('')}</div>
+    <div class="skel">${bar('38%','16px')}${bar('92%')}${bar('80%')}${bar('64%')}</div>
+    <div class="skel">${bar('30%','16px')}${bar('88%')}${bar('72%')}</div>
+    <div class="skelmsg">${msg||'불러오는 중…'}</div>`;
 }
 const SEARCH_IDS = ['oq','listSq','roomSq','setSq'];
 /* ===== 미확인 채팅 =====
@@ -2449,9 +2801,16 @@ function markRead(room){
   state.lastSeen[room] = now();
   if(m && typeof m.msgN === 'number'){ (state.seenN = state.seenN||{})[room] = m.msgN; }
   saveChatPrefs();
+  /* 상대에게 보이는 읽음 표시 — 내가 본 마지막 메시지 시각까지 (내 쪽 당사자가 마지막으로 쓴 메시지면 이미 읽음으로 계산되므로 쓰기 생략) */
+  const msgs = (state.chatRoom===room && state.chatMsgs) || [];
+  const last = msgs[msgs.length-1];
+  const ts = last ? last.ts : (m && m.lastTs) || 0;
+  if(ts && !(last && msgParty(last)===partyKey()) && document.visibilityState!=='hidden')
+    store.markSeen(room, ts).catch(e=>console.warn('seen', e));
 }
 function renderNav(){
   if(!state.user) return;
+  const navPop = state._navView !== state.view; state._navView = state.view;
   const un = canChat() ? unreadTotal() : 0;
   const chatLabel = '💬 채팅' + (un?` <span style="background:#FFD028;color:#7A2E00;border-radius:9px;font-size:10px;font-weight:800;padding:1px 6px;vertical-align:2px">${un}</span>`:'');
   const newPosts = role()==='hq' ? (state.posts||[]).filter(p=>p.status==='OPEN').length : 0;
@@ -2475,7 +2834,7 @@ function renderNav(){
     alias = { detail:'list', chatroom:'chat', post:'board' };
   }
   document.getElementById('nav').innerHTML = tabs.map(([v,t])=>
-    `<button class="${(state.view===v || alias[state.view]===v)?'on':''}" onclick="go('${v}')">${t}</button>`).join('');
+    `<button class="${(state.view===v || alias[state.view]===v)?'on'+(navPop?' pop':''):''}" onclick="go('${v}')">${t}</button>`).join('');
 
   renderChatBar(); renderSignBar();
   /* 시스템 전환 바 — 두 시스템을 모두 쓸 수 있는 역할에게만 */
@@ -2637,7 +2996,10 @@ function vDash(){
       <span style="font-size:24px">✍</span><span><b>${role()==='store'?`공사 완료 확인 서명이 필요한 건 ${unsigned.length}건`:`점포 서명 대기 ${unsigned.length}건`}</b>
       <div style="font-size:12.5px;color:var(--sub)">${role()==='store'?'공사 결과를 확인하고 완료 서명을 해주셔야 처리가 끝납니다 · 터치해서 서명하기':'공사는 끝났으나 점포 관리자 서명이 아직 없습니다'}</div></span></button>` : '';
   const installBanner = window.deferredPrompt ? `<button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:10px;border:2px solid var(--red)" onclick="installApp()"><span style="font-size:24px">📲</span><span><b>앱으로 설치하기</b><div style="font-size:12.5px;color:var(--sub)">홈 화면에 설치하면 앱처럼 바로 실행됩니다</div></span></button>` : '';
-  return roleNote()+signBanner+installBanner+`
+  const mine = open.filter(needsMyAction).length;
+  const hero = heroHtml([['내 조치 필요',mine],['업체 지연',overV.length],['점포 승인 지연',overS.length],['서명 대기',unsigned.length],['진행중',open.length]],
+    `전체 ${rs.length}건 · 진행중 ${open.length}건 · 완료 ${done.length}건`);
+  return hero+roleNote()+signBanner+installBanner+`
     <div class="tiles">
       <button class="tile" onclick="goList('ALL')"><div class="n">${rs.length}</div><div class="t">전체 접수 ›</div></button>
       <button class="tile" onclick="goList('OPEN')"><div class="n">${open.length}</div><div class="t">진행중 ›</div></button>
@@ -2905,7 +3267,7 @@ function vList(){
   const chips = [['ALL','전체'],['OPEN','진행중'],['OPENREQ','🏗 오픈 직후'],['MINE','내 점포'],['OVER','⚠ 업체 지연'],['OVERSTORE','🏪 점포 지연'],['UNSIGNED','✍ 서명 대기'],['SAFETY','🦺 산업안전팀'],...STAGES.map(s=>[s,STAGE_NM[s]]),['DROPPED','⛔ 중단']];
   const useChips = role()==='store' ? chips : chips.filter(c=>c[0]!=='MINE');
   return roleNote()+`
-    <div class="search"><input id="listSq" placeholder="🔍 점포명·공사내용·접수번호 검색" value="${esc(state.q)}" oninput="state.q=this.value;const el=document.getElementById('reqList');if(el)el.innerHTML=reqCardsHtml()"></div>
+    <div class="search"><input id="listSq" placeholder="🔍 점포명·공사내용·접수번호 검색" data-ty-base="🔍 " data-ty="점포명으로 찾기|공사 내용으로 찾기|접수번호로 찾기" value="${esc(state.q)}" oninput="state.q=this.value;const el=document.getElementById('reqList');if(el)el.innerHTML=reqCardsHtml()"></div>
     <div class="filters">${useChips.map(([k,t])=>`<button class="chip ${state.filter===k?'on':''}" onclick="state.filter='${k}';render()">${t}</button>`).join('')}</div>
     ${isMgr()?`<button class="btn sec2 sm" style="margin-bottom:10px" onclick="exportCSV()">⬇ 엑셀(CSV) 내보내기</button>`:''}
     <div id="reqList">${reqCardsHtml()}</div>`;
@@ -4256,6 +4618,14 @@ function myRooms(){
     return (b.lastTs||0)-(a.lastTs||0);
   });
 }
+/* 방 목록 줄: 마지막 메시지가 내 쪽(같은 당사자) 글이면 상대 당사자가 읽었는지 */
+function roomSeenLine(r){
+  if(!r.lastTs || !r.seen || r.lastTs < READ_SINCE) return '';
+  const lastParty = msgParty({author:r.lastBy, role:r.lastRole||null});
+  if(lastParty !== partyKey()) return '';
+  const rd = roomParties(r.name).filter(k=>k!==lastParty && partySeenTs(r.name,k) >= r.lastTs).map(k=>partyNm(k, r.name));
+  return rd.length ? `<div class="rseen">✓ ${esc(rd.join(' · '))} 읽음</div>` : '';
+}
 function roomsHtml(){
   const rooms = myRooms();
   return rooms.map(r=>{
@@ -4263,7 +4633,7 @@ function roomsHtml(){
     return `<button class="card roomrow${u?' unread':''}" onclick="openRoom('${esc(r.name).replace(/'/g,"\\'")}')">
       <span style="font-size:22px">🏪</span>
       <span class="rmain"><span class="rname">${esc(r.name)}</span>
-      <div class="rlast">${r.lastBy?esc(r.lastBy)+': ':''}${esc(r.lastMsg||'대화를 시작해보세요')}</div></span>
+      <div class="rlast">${r.lastBy?esc(r.lastBy)+': ':''}${esc(r.lastMsg||'대화를 시작해보세요')}</div>${roomSeenLine(r)}</span>
       <span class="rright">${unreadBadge(u)}<span class="rts">${r.lastTs?fmtD(r.lastTs):''}</span></span>
     </button>`;
   }).join('') || '<div class="empty">채팅방이 없습니다</div>';
@@ -4298,10 +4668,10 @@ function openRoom(room){
 function vChatRoom(){
   return `<button class="back" onclick="go('chat')">← 채팅 목록</button>
     <div class="card" style="padding:14px">
-      <div style="font-weight:800;font-size:15px">🏪 ${esc(state.chatRoom)} <span style="color:var(--sub);font-weight:500;font-size:12px">· 관계자 전체 열람</span></div>
+      <div style="font-weight:800;font-size:15px">🏪 ${esc(state.chatRoom)} <span style="color:var(--sub);font-weight:500;font-size:12px">· 관계자 전체 열람 · 말풍선 아래 읽음 표시</span></div>
       <div id="chatMsgs"></div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <input id="chatIn" placeholder="메시지 입력" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();sendChat();}">
+        <input id="chatIn" placeholder="메시지 입력" data-ty-base="예: " data-ty="내일 오전 실측 가능할까요?|견적서 확인했습니다, 진행해 주세요|공사 끝나고 사진 올려 주세요|주방 쪽 먼저 봐 주시면 좋겠어요" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();sendChat();}">
         <button class="btn sm" style="flex-shrink:0" onclick="sendChat()">전송</button>
       </div>
     </div>`;
@@ -4309,9 +4679,13 @@ function vChatRoom(){
 function renderChatMsgs(){
   const el = document.getElementById('chatMsgs');
   if(!el) return;
-  el.innerHTML = state.chatMsgs.length ? state.chatMsgs.map(m=>{
+  const msgs = state.chatMsgs, room = state.chatRoom;
+  const prevN = el._n ? el._n : msgs.length; el._n = msgs.length;     /* 이번에 새로 도착한 말풍선만 튀어 들어온다 */
+  el.innerHTML = msgs.length ? msgs.map((m,i)=>{
     const me = m.author===actorLabel();
-    return `<div class="msg ${me?'me':'them'}">${me?'':`<div class="mwho">${esc(m.author)}</div>`}${esc(m.text)}<div class="mts">${fmtDT(m.ts)}</div></div>`;
+    const next = msgs[i+1];
+    const showRead = !next || next.author!==m.author;   /* 같은 사람이 연달아 쓴 묶음의 마지막 말풍선에만 */
+    return `<div class="msg ${me?'me':'them'}${i>=prevN?' new':''}">${me?'':`<div class="mwho">${esc(m.author)}</div>`}${esc(m.text)}<div class="mts">${fmtDT(m.ts)}</div></div>${showRead?readLineHtml(room, m, msgs):''}`;
   }).join('') : '<div class="empty" style="padding:60px 0">첫 메시지를 보내보세요</div>';
   el.scrollTop = el.scrollHeight;
 }
@@ -5141,7 +5515,7 @@ function vSet(){
       <span style="width:110px;font-weight:700;font-size:14px">${CODE_NM[rk]}</span>
       <input value="${esc(state.cfg.codes[rk]||'')}" onchange="updCode('${rk}',this.value)">
     </div>`).join('');
-  return roleNote()+noticeSetHtml()+migrateSetHtml()+`<div class="card">
+  return roleNote()+skinSetHtml()+noticeSetHtml()+migrateSetHtml()+`<div class="card">
     <div class="h2">🗑 테스트 데이터 정리</div>
     <div class="note" style="margin:0 0 10px">테스트로 만든 접수건·발주건을 골라서 <b>완전 삭제</b>합니다. 첨부 사진·견적서까지 서버에서 지워지고 되돌릴 수 없습니다.
       실제 진행 건은 삭제하지 말고 「중단 처리」를 써 주세요.</div>
@@ -6588,7 +6962,9 @@ function vODash(){
   const tile = (v,label,val,cls) => `<button class="tile ${cls||''}" onclick="oGoList('${v}')">
     <div class="n">${val}</div><div class="t">${label} ›</div></button>`;
 
-  return oRoleNote()+pfStockCardHtml()+specReqCardHtml()+(role()==='hq'?`<button class="btn sec2 blk" style="margin:0 0 12px" onclick="useStatModal(appCat(state.app)||'조명')">📊 품목별 발주 수량 집계</button>`:'')+`
+  const oHero = heroHtml([[role()==='hq'?'내 승인 대기':'시공사 승인 대기',cnt('HQAPV')],['견적 대기',cnt('QUOTE')],['기한 초과',over.length],['정산 대기',pending.length],['진행 중',list.filter(O_LIVE).length]],
+    `${appCat(state.app)||""} 발주 ${list.filter(O_LIVE).length}건 진행 중`);
+  return oHero+oRoleNote()+pfStockCardHtml()+specReqCardHtml()+(role()==='hq'?`<button class="btn sec2 blk" style="margin:0 0 12px" onclick="useStatModal(appCat(state.app)||'조명')">📊 품목별 발주 수량 집계</button>`:'')+`
   <div class="card">
     <div class="h2">📦 발주 진행 현황</div>
     <div class="tiles">
@@ -6668,7 +7044,7 @@ function oListRowsHtml(){
 function vOList(){
   const chip = (v,label,cur,fn) => `<button class="${cur===v?'on':''}" onclick="${fn}('${v}')">${label}</button>`;
   return oRoleNote()+`<div class="card">
-    <input id="oq" placeholder="🔍 현장·시공사·발주번호 검색" value="${esc(state.oq||'')}"
+    <input id="oq" placeholder="🔍 현장·시공사·발주번호 검색" data-ty-base="🔍 " data-ty="현장명으로 찾기|시공사로 찾기|발주번호로 찾기" value="${esc(state.oq||'')}"
       oninput="state.oq=this.value;const el=document.getElementById('oList');if(el)el.innerHTML=oListRowsHtml()">
     <div class="chips" style="margin-top:10px">
       ${chip('ALL','전체',state.oFilter,'oSetFilter')}
