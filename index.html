@@ -817,7 +817,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.11.17e';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.11.19';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -1191,13 +1191,18 @@ function myApps(){
   const rl = role();
   if(rl==='hq') return ['bosu','light','tile','profile'];
   if(rl==='branch') return ['bosu'];
-  if(rl==='store' || rl==='vendor') return ['bosu'];
+  if(rl==='store') return ['bosu'];
+  if(rl==='vendor') return ['bosu','light','tile'];          /* 토마토세븐 — 조명·타일 발주 가능 (프로파일은 직영 인테리어 전용) */
   if(rl==='builder') return (myDefectReqs().length ? ['bosu'] : []).concat(['light','tile','profile']);
   if(rl==='builder') return ['light','tile','profile'];
   if(rl==='supplier') return [CAT_APP[CAT_OF[myCo()]] || 'light'];   // 공급사는 자기 품목만
   return ['bosu'];
 }
 function canApp(a){ return myApps().includes(a); }
+/* 발주 시스템에서 「시공사」 자리에 서는 역할 — 인테리어 시공사(builder) + 토마토세븐(vendor, 2026-11-19 추가: 보수공사 중 조명·타일을 직접 발주해야 하는 경우).
+   보수공사 쪽(하자 A/S 배정·채팅)에서는 vendor 는 그대로 보수업체이고, 발주 쪽에서만 o.builder === myCo() 로 시공사처럼 움직인다. */
+const isBldRole = rl => rl==='builder' || rl==='vendor';
+const isBld = () => isBldRole(role());
 /* 채팅은 보수공사 관계자(점포·보수업체·본사)만 사용한다 */
 const roomId = n => String(n||'').replace(/\//g,'∕').replace(/^__(.*)__$/,'_$1_') || '_';
 const canChat = () => ['hq','store','vendor','branch'].includes(role())
@@ -1248,7 +1253,7 @@ function visibleOrders(){
   const cat = appCat(state.app);
   if(cat) list = list.filter(o=>o.cat===cat);          // 지금 보고 있는 탭의 품목만
   if(rl==='supplier') return list.filter(o=>o.supplier===myCo());
-  if(rl==='builder')  return list.filter(o=>o.builder===myCo());
+  if(isBldRole(rl))   return list.filter(o=>o.builder===myCo());
   return list;                                          // 본사담당은 전체
 }
 const O = id => state.orders.find(o=>o.id===id);
@@ -1267,7 +1272,7 @@ function oCanAct(o, stage){
   const rl = role();
   if(o.stage!==stage) return false;
   const mine = { sup: rl==='supplier' && o.supplier===myCo(),
-                 bld: rl==='builder'  && o.builder===myCo() };
+                 bld: isBldRole(rl)   && o.builder===myCo() };
   if(stage==='DRAWING')   return mine.sup;                       // 견적 제출
   if(stage==='QUOTE')     return oIsDir(o) ? rl==='hq' : mine.bld;   // 1차 승인
   if(stage==='HQAPV')     return mine.bld;                       // 시공사 승인 (직영 2차)
@@ -1293,7 +1298,7 @@ const oReturnAmt  = o => oRetOk(o).reduce((s,r)=>s+(r.amount||0),0);
 const PF_PREPAID = ['RIA-PF-01','RIA-PF-02','LO-PF-01','LO-PF-02'];
 const oPrepaid    = o => (o && o.cat==='프로파일' && o.quote) ? ((o.quote.items)||[]).filter(it=>PF_PREPAID.includes(it.code)).reduce((s,it)=>s+(+it.amount||0),0) : 0;
 const oNetAmount  = o => Math.max(0, (oAmount(o)||0) - oReturnAmt(o) - oPrepaid(o));
-const canRetAdd   = o => role()==='builder' && o.builder===myCo() && !!o.receipt && ['DELIVERED','SREQ'].includes(o.stage);
+const canRetAdd   = o => isBld() && o.builder===myCo() && !!o.receipt && ['DELIVERED','SREQ'].includes(o.stage);
 const canRetOk    = o => role()==='supplier' && o.supplier===myCo();
 const ymOf = ts => { const d=new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; };
 const dkey = ts => { const d=new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
@@ -1371,7 +1376,7 @@ const DW_LINK_TIP = '구글 드라이브 · 네이버 MYBOX · 그룹웨어 등�
 const isHttpUrl = v => /^https?:\/\/\S+$/i.test(String(v||'').trim());
 const oDwLinks  = o => (o && o.drawingLinks) || [];
 function dwHost(u){ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return '링크'; } }
-const canDwLink = o => role()==='hq' || (role()==='builder' && o.builder===myCo());
+const canDwLink = o => role()==='hq' || (isBld() && o.builder===myCo());
 
 /* ================= 저장소 계층 (Firestore / 데모 메모리) ================= */
 let fs=null;
@@ -1785,7 +1790,7 @@ function subscribeOrders(onOrders){
   const col = FB.collection(fs,'orders');
   let q;
   if(role()==='supplier')      q = FB.query(col, FB.where('supplier','==',myCo()), FB.limit(500));
-  else if(role()==='builder')  q = FB.query(col, FB.where('builder','==',myCo()), FB.limit(500));
+  else if(isBld())             q = FB.query(col, FB.where('builder','==',myCo()), FB.limit(500));
   else                         q = FB.query(col, FB.orderBy('createdAt','desc'), FB.limit(500));
   subscribeSpecDocs();
   state.unsubOrders = FB.onSnapshot(q, snap=>{
@@ -2427,7 +2432,7 @@ function setRole(r){
   state.user = { role:r, name:nm, store:r==='store'?state.cfg.stores[0]:'', co };
   if(!canApp(state.app)) state.app = myApps()[0];
   const allowed = isOrderApp(state.app)
-    ? ['odash','olist','odetail','board','post','settle'].concat(r==='hq'?['onew','set']:[]).concat(r==='builder'?['onew']:[])
+    ? ['odash','olist','odetail','board','post','settle'].concat(r==='hq'?['onew','set']:[]).concat(isBldRole(r)?['onew']:[])
     : ['dash','list','detail','board','post'].concat(canChat()?['chat','chatroom']:[]).concat(r==='store'?['new']:[]).concat(r==='hq'?['set']:[]).concat(canIcnCal()?['cal']:[]);
   if(!allowed.includes(state.view)) state.view = isOrderApp(state.app)?'odash':'dash';
   render();
@@ -2819,8 +2824,8 @@ function renderNav(){
   if(isOrderApp(state.app)){
     const srN = role()==='hq' ? srPending().length : 0;
     tabs = [ ['odash','대시보드'+(srN?` <span style="background:#FFD028;color:#7A2E00;border-radius:9px;font-size:10px;font-weight:800;padding:1px 6px;vertical-align:2px">${srN}</span>`:'')], ['olist','발주 목록'] ];
-    if(role()==='hq' || role()==='builder') tabs.push(['onew','+ 발주 등록']);
-    if(role()==='hq' || role()==='builder' || role()==='supplier') tabs.push(['settle', role()==='supplier'?'정산·청구':'정산']);
+    if(role()==='hq' || isBld()) tabs.push(['onew','+ 발주 등록']);
+    if(role()==='hq' || isBld() || role()==='supplier') tabs.push(['settle', role()==='supplier'?'정산·청구':'정산']);
     tabs.push(['board', bdLabel]);
     if(role()==='hq') tabs.push(['set','설정']);
     alias = { odetail:'olist', post:'board' };
@@ -2940,7 +2945,7 @@ function roleNote(){
     hq:'본사담당 모드 — 발주 등록, 도면 제공, 직영 방식 본사 승인, 정산 관리',
     builder:`${co} 모드 — 시공사 승인, 납품일 협의, 물품 수령·납품확인서 서명 (가맹 방식은 발주·정산도)`,
     supplier:`${co} 모드 — 도면 확인, 수량산출·견적서 제출 (${CAT_OF[co]||'조명·타일'})`,
-    store:'점포 모드', vendor:`${myCo()} 모드`
+    store:'점포 모드', vendor:`${myCo()} 모드 — 보수공사용 조명·타일 발주 등록, 승인, 납품 확인 (토마토세븐 발주건만 표시)`
   };
   const txt = (isOrderApp(state.app) ? ot[role()] : t[role()]) || t[role()] || ROLE_NM[role()] || '';
   return `<div class="role-note">👤 ${txt}</div>` + notiPrompt();
@@ -3367,7 +3372,7 @@ function canDelFile(reqId, f){
     const o = O(String(reqId).slice(2));
     if(!o) return false;
     if(role()==='supplier' && o.supplier===myCo()) return ['quote'].includes(f.kind);
-    if(role()==='builder'  && o.builder===myCo())  return ['delivery','drawing'].includes(f.kind) && !['SETTLED','CANCEL'].includes(o.stage);
+    if(isBld() && o.builder===myCo())  return ['delivery','drawing'].includes(f.kind) && !['SETTLED','CANCEL'].includes(o.stage);
     return false;
   }
   const r = R(reqId);
@@ -7222,7 +7227,7 @@ function vODetail(){
   } else s += `<div class="note">${o.bldConfirm?'시공사와 공급사가 납품일을 협의해 등록해주세요.':'승인 완료 후 협의합니다.'}</div>`;
   if(oCanAct(o,'APPROVED'))
     s += `<button class="btn blk" onclick="oSchedModal('${o.id}')">📅 납품일 협의 등록</button>`;
-  if(o.stage==='SCHED' && ((rl==='builder'&&o.builder===myCo())||(rl==='supplier'&&o.supplier===myCo())))
+  if(o.stage==='SCHED' && ((isBldRole(rl)&&o.builder===myCo())||(rl==='supplier'&&o.supplier===myCo())))
     s += `<button class="btn sec2 blk" onclick="oSchedModal('${o.id}')">✏ 납품일 변경</button>`;
   s += `</div>`;
 
@@ -7377,7 +7382,8 @@ function vONew(){
     <div class="note" id="oTypeNote">직영점 — 견적 확정은 <b>GRS 공사담당자</b>, 정산은 <b>월단위</b>입니다.</div>`}
     <input type="hidden" id="oCat" value="${cat}">
     <label>인테리어 시공사</label>
-    <select id="oBuilder">${role()==='hq'?`<option value="__pick" selected disabled>— 시공사 선택 —</option><option value="">⏳ 미정 — 입찰 전 (현설용)</option>`:''}${bs.map(b=>`<option${role()==='builder'&&b===myCo()?' selected':''}>${esc(b)}</option>`).join('')}</select>
+    <select id="oBuilder"${isBld()?' disabled':''}>${role()==='hq'?`<option value="__pick" selected disabled>— 시공사 선택 —</option><option value="">⏳ 미정 — 입찰 전 (현설용)</option>`:''}${(isBld()&&!bs.includes(myCo())?[myCo()]:[]).concat(bs).map(b=>`<option${isBld()&&b===myCo()?' selected':''}>${esc(b)}</option>`).join('')}</select>
+    ${role()==='vendor'?`<div class="note" style="margin-top:6px">보수공사 중 필요한 조명·타일을 토마토세븐 이름으로 발주합니다. 견적 승인·납품 확인·정산은 인테리어 시공사와 같은 흐름입니다.</div>`:''}
     ${role()==='hq'?`<div class="note" style="margin-top:6px">입찰 전이면 「미정」으로 등록해 공급사 견적을 먼저 받고(현설 자료), 시공사가 정해지면 상세 화면에서 「시공사 지정」을 누르세요.</div>`:''}
     <label>오픈 예정일</label>
     <input id="oOpen" type="date" value="${tsToDateInput(now()+14*DAY)}">
@@ -7549,7 +7555,7 @@ async function addOCmt(id){
 /* 서명 후에도 담당 시공사·본사는 납품 사진을 추가할 수 있다 (정산 전 증빙 보완) */
 function oCanAct2Receipt(o){
   if(o.stage!=='DELIVERED') return false;
-  return role()==='hq' || (role()==='builder' && o.builder===myCo());
+  return role()==='hq' || (isBld() && o.builder===myCo());
 }
 async function oAddDeliveryPhotos(id, inp){
   const o = O(id); if(!o) return;
@@ -7734,7 +7740,7 @@ function canAdjustQuote(o){
   if(!o || !o.quote || !o.quote.items) return false;
   const rl = role();
   if(rl==='hq') return ['QUOTE','HQAPV'].includes(o.stage);
-  if(rl==='builder' && o.builder===myCo()) return o.stage === (oIsDir(o) ? 'HQAPV' : 'QUOTE');
+  if(isBldRole(rl) && o.builder===myCo()) return o.stage === (oIsDir(o) ? 'HQAPV' : 'QUOTE');
   return false;
 }
 async function oAdjustModal(id, keep){
@@ -7967,7 +7973,7 @@ function telLinkify(t){
 /* 현장소장·메모 수정 — 본사담당, 그 건의 시공사 (정산·중단 전) */
 function canEditOrderMemo(o){
   if(!o || ['SETTLED','CANCEL'].includes(o.stage)) return false;
-  return role()==='hq' || (role()==='builder' && o.builder===myCo());
+  return role()==='hq' || (isBld() && o.builder===myCo());
 }
 function oMemoModal(id){
   const o = O(id); if(!canEditOrderMemo(o)) return;
@@ -8140,7 +8146,7 @@ async function oBldConfirmSave(id){
 function oRevokeOpts(o){
   if(!o || o.receipt) return [];
   if(!['HQAPV','APPROVED','SCHED'].includes(o.stage)) return [];
-  const rl = role(), isHq = rl==='hq', myBld = rl==='builder' && o.builder===myCo();
+  const rl = role(), isHq = rl==='hq', myBld = isBldRole(rl) && o.builder===myCo();
   const dir = oIsDir(o), opts = [];
   if(o.bldConfirm && (isHq || myBld))
     opts.push({k:'bld', t:'시공사 승인만 취소', d:`견적은 그대로 두고 ${esc(oBld(o))}가 다시 확인·승인합니다. 승인할 때 품목·수량을 조정할 수 있습니다.`});
@@ -8727,7 +8733,7 @@ function oExportList(sc){
   const rl = role();
   let list = state.orders||[];
   if(rl==='supplier') list = list.filter(o=>o.supplier===myCo());
-  if(rl==='builder')  list = list.filter(o=>o.builder===myCo());
+  if(isBldRole(rl))   list = list.filter(o=>o.builder===myCo());
   const cat = appCat(state.app);
   if(sc==='tab' && cat) list = list.filter(o=>o.cat===cat);
   if(sc==='month'){ const ym = state.settleMonth||ymOf(now()); list = list.filter(o=>(cat?o.cat===cat:true) && ((o.settle&&o.settle.month===ym) || (o.settleReq&&o.settleReq.month===ym))); }
@@ -8771,7 +8777,7 @@ function exportOrdersXlsx(){
 }
 function vSettleBody(){
   if(role()==='supplier') return vSupplySettle();
-  if(role()==='builder')  return vBuilderSettle();
+  if(isBld())             return vBuilderSettle();
   const list = visibleOrders();
   const ym = state.settleMonth || ymOf(now());
   /* 정산 대기: 납품 완료 건 / 정산 완료: 해당 월 귀속 건 */
