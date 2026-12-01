@@ -817,7 +817,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.11.19';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.12.01';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -1120,6 +1120,48 @@ function brandInText(raw){
     });
   }
   return found;
+}
+/* ── 브랜드별 본사 담당자 (2026-12-01) ──
+   config/app.brandMgrs = [{b:'리아', name, tel}] — 배열(통째 교체)이라 삭제가 그대로 반영된다.
+   접수·발주 건에는 저장하지 않고 매번 설정에서 찾는다 → 담당자가 바뀌면 진행 중인 건에도 바로 반영. */
+const MGR_BRANDS = [['리아','롯데리아'],['엔젤','엔제리너스'],['KKD','크리스피크림도넛'],['플레이팅','플레이팅'],['스탠브루','스탠브루']];
+const MGR_ETC = '기타';
+const brandMgrs = () => (state.cfg && Array.isArray(state.cfg.brandMgrs)) ? state.cfg.brandMgrs : [];
+const mgrBrandNm = b => b===MGR_ETC ? '그 외 브랜드' : ((MGR_BRANDS.find(x=>x[0]===b)||[])[1] || b);
+function mgrBrandKeys(){
+  const base = MGR_BRANDS.map(x=>x[0]);
+  const extra = brandMgrs().map(x=>x.b).filter((b,i,a)=>b && b!==MGR_ETC && !base.includes(b) && a.indexOf(b)===i);
+  return [...base, ...extra, MGR_ETC];
+}
+/* 브랜드(점포 마스터 값) 또는 점포·현장명에서 담당 브랜드를 정한다. 못 찾으면 '기타' */
+function mgrBrandKey(brand, text){
+  const keys = mgrBrandKeys().filter(k=>k!==MGR_ETC);
+  const pick = t => { let f=null, len=0;
+    keys.forEach(k=>(BRAND_ALIAS[k]||[k]).forEach(a=>{ if(a.length>len && t.indexOf(a)>=0){ f=k; len=a.length; } }));
+    return f; };
+  const b = String(brand||'').trim();
+  if(b) return keys.includes(b) ? b : (pick(b) || MGR_ETC);   /* 마스터 브랜드가 있으면 점포명은 보지 않는다 */
+  return pick(String(text||'')) || MGR_ETC;
+}
+function brandMgrFor(brand, text){
+  const k = mgrBrandKey(brand, text);
+  const m = brandMgrs().find(x=>x.b===k);
+  return (m && (m.name||m.tel)) ? {key:k, name:m.name||'', tel:m.tel||''} : null;
+}
+const reqMgr   = r => (!r || isICNReq(r)) ? null : brandMgrFor(r.brand, r.store);   /* 인천공항은 지점 담당 */
+const orderMgr = o => o ? brandMgrFor('', o.site) : null;
+const sameName = (a,b) => !!a && !!b && String(a).replace(/\s/g,'')===String(b).replace(/\s/g,'');
+const isMyBrandMgr = m => !!m && role()==='hq' && sameName(m.name, state.user && state.user.name);
+const iAmBrandMgr = () => role()==='hq' && brandMgrs().some(m=>sameName(m.name, state.user && state.user.name));
+function mgrLineHtml(m, label){
+  if(!m) return '';
+  return `<div class="kv"><b>${label||'본사 담당'}</b><span>${esc(m.name||'-')} <span class="badge b-gray">${esc(mgrBrandNm(m.key))}</span>${m.tel?' '+telLinkify(m.tel):''}</span></div>`;
+}
+/* 정산일자 — 오픈월의 25일 (오픈 후 자산취득 → 세금계산서 발행일과 맞춘다) */
+function oSettleDay(o){
+  if(!o || !o.openPlan) return null;
+  const d = new Date(o.openPlan);
+  return new Date(d.getFullYear(), d.getMonth(), 25, 12).getTime();
 }
 /* 입력한 점포명으로 마스터에서 오픈일을 찾는다.
    브랜드가 다르면 엉뚱한 점포의 오픈일을 쓰지 않도록 '유사 점포'로만 알려준다. */
@@ -1426,6 +1468,7 @@ const store = {
           state.cfg.osla = Object.assign({...DEFAULT_O_SLA}, c.osla||{});
           if(c.lightContract) state.cfg.lightContract = c.lightContract;
           state.cfg.pfStock = c.pfStock || null;
+          state.cfg.brandMgrs = Array.isArray(c.brandMgrs) ? c.brandMgrs.filter(x=>x&&x.b) : [];
           if(Array.isArray(c.labor)&&c.labor.length) state.cfg.labor=c.labor.map(x=>Array.isArray(x)?[String(x[0]),+x[1]]:[String(x.j),+x.r]);
           if(c.laborNote) state.cfg.laborNote=c.laborNote;
           state.cfg.notice = c.notice || null;
@@ -3262,6 +3305,7 @@ function reqCardsHtml(){
   else if(state.filter==='OPEN') rs = rs.filter(r=>r.stage!=='DONE'&&r.stage!=='DROPPED');
   else if(state.filter==='OPENREQ') rs = rs.filter(r=>r.kind==='open');
   else if(state.filter==='MINE') rs = rs.filter(r=>r.store===state.user.store);
+  else if(state.filter==='MYBRAND') rs = rs.filter(r=>isMyBrandMgr(reqMgr(r)));
   else if(state.filter==='UNSIGNED') rs = rs.filter(unsignedDone);
   else if(state.filter==='SAFETY') rs = rs.filter(r=>r.dept==='산업안전팀');
   else if(state.filter!=='ALL') rs = rs.filter(r=>r.stage===state.filter);
@@ -3269,8 +3313,8 @@ function reqCardsHtml(){
   return rs.length? rs.map(reqCard).join('') : '<div class="empty">조건에 맞는 접수 건이 없습니다</div>';
 }
 function vList(){
-  const chips = [['ALL','전체'],['OPEN','진행중'],['OPENREQ','🏗 오픈 직후'],['MINE','내 점포'],['OVER','⚠ 업체 지연'],['OVERSTORE','🏪 점포 지연'],['UNSIGNED','✍ 서명 대기'],['SAFETY','🦺 산업안전팀'],...STAGES.map(s=>[s,STAGE_NM[s]]),['DROPPED','⛔ 중단']];
-  const useChips = role()==='store' ? chips : chips.filter(c=>c[0]!=='MINE');
+  const chips = [['ALL','전체'],['OPEN','진행중'],['OPENREQ','🏗 오픈 직후'],['MINE','내 점포'],['MYBRAND','👤 내 담당'],['OVER','⚠ 업체 지연'],['OVERSTORE','🏪 점포 지연'],['UNSIGNED','✍ 서명 대기'],['SAFETY','🦺 산업안전팀'],...STAGES.map(s=>[s,STAGE_NM[s]]),['DROPPED','⛔ 중단']];
+  const useChips = (role()==='store' ? chips : chips.filter(c=>c[0]!=='MINE')).filter(c=>c[0]!=='MYBRAND' || iAmBrandMgr());
   return roleNote()+`
     <div class="search"><input id="listSq" placeholder="🔍 점포명·공사내용·접수번호 검색" data-ty-base="🔍 " data-ty="점포명으로 찾기|공사 내용으로 찾기|접수번호로 찾기" value="${esc(state.q)}" oninput="state.q=this.value;const el=document.getElementById('reqList');if(el)el.innerHTML=reqCardsHtml()"></div>
     <div class="filters">${useChips.map(([k,t])=>`<button class="chip ${state.filter===k?'on':''}" onclick="state.filter='${k}';render()">${t}</button>`).join('')}</div>
@@ -3456,6 +3500,7 @@ function vDetail(){
       ${r.kind==='open'?'<span class="badge b-purple">🏗 오픈 직후 추가요청</span>':''}</div>
     <div class="kv"><b>점포</b>${esc(r.store)}${r.brand?` <span class="badge ${r.storeType==='직영점'?'b-blue':'b-gray'}">${esc(r.brand)} ${esc(r.storeType||'')}</span>`:''}${!spExact(r.store)?' <span class="badge b-red">⚠ 미등록 점포명</span>':''}${canManage(r)&&r.stage!=='DONE'&&r.stage!=='DROPPED'?` <button style="font-size:11.5px;color:var(--sub);text-decoration:underline;font-weight:700" onclick="mFixStore('${r.id}')">정정</button>`:''}</div>
     <div class="kv"><b>접수일</b>${fmtDT(r.createdAt)}</div>
+    ${mgrLineHtml(reqMgr(r))}
     ${wDetailHtml(r)}
     ${r.kind==='open'?`
       <div class="kv"><b>오픈일</b>${r.openDate?fmtD(r.openDate):'-'}${openDays!=null?` <span class="badge ${openDays<=30?'b-amber':'b-gray'}" style="margin-left:5px">오픈 후 ${openDays}일</span>`:''}</div>
@@ -5506,6 +5551,59 @@ function analysisHtml(a){
 }
 
 /* ===== 설정 (본사) ===== */
+/* ── 설정: 브랜드별 본사 담당자 ── */
+function brandMgrSetHtml(){
+  const base = MGR_BRANDS.map(x=>x[0]);
+  const rows = mgrBrandKeys().map((k,i)=>{
+    const m = brandMgrs().find(x=>x.b===k) || {};
+    const custom = k!==MGR_ETC && !base.includes(k);
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:5px">
+        <span style="flex:1">${esc(mgrBrandNm(k))} 담당자${k===MGR_ETC?' <span style="color:var(--sub);font-weight:500;font-size:12px">(위에 없는 브랜드 전부)</span>':''}</span>
+        ${custom?`<button style="font-size:11.5px;color:var(--sub);text-decoration:underline;font-weight:700" onclick="delBrandMgr(${i})">삭제</button>`:''}
+      </div>
+      <div style="display:flex;gap:8px">
+        <input placeholder="담당자명" value="${esc(m.name||'')}" onchange="updBrandMgr(${i},'name',this.value)">
+        <input type="tel" inputmode="tel" placeholder="연락처" value="${esc(m.tel||'')}" onchange="updBrandMgr(${i},'tel',this.value)">
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="card">
+    <div class="h2">👤 브랜드별 본사 담당자</div>
+    <div class="note" style="margin:0 0 14px">브랜드마다 담당자를 지정하면 <b>보수 접수건·조명타일 발주건에 자동으로 배치</b>되어 상세 화면에 담당자명과 연락처가 표시됩니다.
+      건마다 저장하지 않고 이 설정을 따라가므로, 담당자를 바꾸면 <b>진행 중인 건에도 바로 반영</b>됩니다.
+      <br>· 담당자명을 <b>로그인할 때 쓰는 이름과 똑같이</b> 적으면 그 담당자에게 목록의 「👤 내 담당」 필터가 생깁니다.
+      <br>· 연락처는 그 건의 점포·시공업체·공급사에게 보입니다. 인천공항 건은 지점 담당이라 표시하지 않습니다.</div>
+    ${rows}
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <input id="addBrandMgrIn" placeholder="브랜드 추가 (점포명에 들어가는 이름 그대로)">
+      <button class="btn sm" style="flex-shrink:0" onclick="addBrandMgr()">추가</button>
+    </div>
+  </div>`;
+}
+async function saveBrandMgrs(arr, msg, rerender){
+  try{ await store.saveConfig({brandMgrs:arr}); if(msg) toast(msg); if(rerender) render(); }
+  catch(e){ toast('저장 실패'); render(); }
+}
+function updBrandMgr(i, f, v){
+  const k = mgrBrandKeys()[i]; if(!k) return;
+  const arr = brandMgrs().map(x=>({...x}));
+  let m = arr.find(x=>x.b===k);
+  if(!m){ m = {b:k, name:'', tel:''}; arr.push(m); }
+  m[f] = String(v||'').trim(); m.at = now(); m.by = state.user.name;
+  /* 입력 중인 옆 칸의 포커스를 지키려고 화면은 다시 그리지 않는다 */
+  saveBrandMgrs(arr, `${mgrBrandNm(k)} 담당자 저장됨`, false);
+}
+function addBrandMgr(){
+  const el = document.getElementById('addBrandMgrIn'); const v = (el.value||'').trim();
+  if(!v) return;
+  if(mgrBrandKeys().some(k=>k===v || mgrBrandNm(k)===v || (BRAND_ALIAS[k]||[]).includes(v))){ toast('이미 있는 브랜드입니다'); return; }
+  saveBrandMgrs([...brandMgrs().map(x=>({...x})), {b:v, name:'', tel:'', at:now(), by:state.user.name}], `${v} 추가됨 — 담당자를 입력해주세요`, true);
+}
+function delBrandMgr(i){
+  const k = mgrBrandKeys()[i]; if(!k) return;
+  saveBrandMgrs(brandMgrs().filter(x=>x.b!==k).map(x=>({...x})), `${k} 삭제됨`, true);
+}
 function vSet(){
   const slaRows = Object.keys(state.cfg.sla).map(s=>`
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
@@ -5548,6 +5646,7 @@ function vSet(){
   </div>
   <div class="h2" style="margin:18px 2px 10px">🏆 파트너사 평가 현황</div>
   ${VENDORS.map(v=>partnerCard(visibleReqs().filter(r=>!isDefect(r)&&reqVendor(r)===v), v)).join('')}
+  ${brandMgrSetHtml()}
   <div class="card">
     <div class="h2">🔑 소속별 접속코드</div>
     <div class="note" style="margin:0 0 14px">코드를 변경하면 이후 로그인부터 적용됩니다. 점포·업체에 새 코드를 공지하세요.</div>
@@ -7038,6 +7137,7 @@ function oListRowsHtml(){
   let list = visibleOrders();
   if(state.oFilter==='ALL') list = list.filter(O_LIVE);          // 중단건은 「⛔ 중단」에서만
   else if(state.oFilter==='NOBLD') list = list.filter(o=>O_LIVE(o) && !o.builder);
+  else if(state.oFilter==='MYBRAND') list = list.filter(o=>isMyBrandMgr(orderMgr(o)));
   else list = list.filter(o=>o.stage===state.oFilter);
   if(state.oCat!=='ALL') list = list.filter(o=>o.cat===state.oCat);
   const q = (state.oq||'').trim().toLowerCase();
@@ -7055,6 +7155,7 @@ function vOList(){
       ${chip('ALL','전체',state.oFilter,'oSetFilter')}
       ${O_STAGES.map(s=>chip(s,O_NM[s],state.oFilter,'oSetFilter')).join('')}
       ${role()==='hq'?chip('NOBLD','⏳ 시공사 미정',state.oFilter,'oSetFilter'):''}
+      ${iAmBrandMgr()?chip('MYBRAND','👤 내 담당',state.oFilter,'oSetFilter'):''}
       ${chip('CANCEL','⛔ 중단',state.oFilter,'oSetFilter')}
     </div>
     <div class="chips">
@@ -7117,6 +7218,7 @@ function vODetail(){
     <div class="kv"><b>공급사</b>${esc(o.supplier)}</div>
     <div class="kv"><b>시공사</b>${o.builder?esc(o.builder):'<span class="badge b-amber">⏳ 미정 (입찰 전)</span>'}${rl==='hq'&&!['SETTLED','CANCEL'].includes(o.stage)?` <button style="font-size:11.5px;color:var(--sub);text-decoration:underline;font-weight:700" onclick="oAssignBldModal('${o.id}')">${o.builder?'변경':'시공사 지정'}</button>`:''}</div>
     <div class="kv"><b>GRS 담당</b>${esc(o.manager||'-')}</div>
+    ${mgrLineHtml(orderMgr(o), '브랜드 담당')}
     <div class="kv"><b>현장소장</b>${o.siteMgr?telLinkify(o.siteMgr):'<span style="color:var(--sub)">미입력</span>'}${canEditOrderMemo(o)?` <button style="font-size:11.5px;color:var(--sub);text-decoration:underline;font-weight:700" onclick="oMemoModal('${o.id}')">수정</button>`:''}</div>
     ${o.memo?`<div class="kv"><b>메모</b><span style="white-space:pre-wrap">${telLinkify(o.memo)}</span></div>`:''}
     <div class="kv"><b>오픈 예정</b>${o.openPlan?fmtD(o.openPlan):'-'}</div>
@@ -7234,7 +7336,9 @@ function vODetail(){
   /* 5. 납품 · 물품납품확인서 */
   s += `<div class="sec"><div class="st">📦 ${oIsDir(o)?'6':'5'}. 물품 납품·확인서 ${oSlaTag(o,'SCHED')}</div>`;
   if(o.receipt){
-    s += `<div class="kv"><b>수령일</b>${fmtDT(o.receipt.receivedAt)}</div>
+    s += `<div class="kv"><b>수령일시</b>${fmtDT(o.receipt.receivedAt)}</div>
+      <div class="kv"><b>오픈일자</b>${o.openPlan?fmtD(o.openPlan):'-'}</div>
+      <div class="kv"><b>정산일자</b>${oSettleDay(o)?fmtD(oSettleDay(o))+' <span style="font-size:12px;color:var(--sub);margin-left:5px">오픈월 25일</span>':'-'}</div>
       <div class="kv"><b>수령자</b>${esc(o.receipt.receiver)}</div>
       <div class="kv"><b>검수결과</b>${o.receipt.allOk
         ? '<span class="badge b-green">전 품목 이상 없음</span>'
@@ -7388,7 +7492,7 @@ function vONew(){
     <label>오픈 예정일</label>
     <input id="oOpen" type="date" value="${tsToDateInput(now()+14*DAY)}">
     <label>GRS 담당자</label>
-    <input id="oMgr" value="${esc(role()==='hq'?(state.user.name||''):'')}" placeholder="예) 김본사">
+    <input id="oMgr" value="${esc(role()==='hq'?(state.user.name||''):'')}" placeholder="비워 두면 브랜드 담당자가 자동으로 들어갑니다">
     <label>현장소장 · 연락처 <span style="font-weight:500">(공급사·본사와 공유됩니다)</span></label>
     <input id="oSiteMgr" placeholder="예) 홍길동 소장 010-1234-5678" autocomplete="off">
     <label>메모 <span style="font-weight:500">(납품 조건·현장 출입 등)</span></label>
@@ -7451,7 +7555,7 @@ async function submitOrder(){
   const o = {
     id, type, cat, supplier:SUPPLIER_OF[cat], builder:document.getElementById('oBuilder').value,
     site, openPlan:new Date(document.getElementById('oOpen').value+'T12:00:00').getTime(),
-    manager:document.getElementById('oMgr').value.trim()||state.user.name,
+    manager:document.getElementById('oMgr').value.trim()||(orderMgr({site})||{}).name||state.user.name,   /* 비우면 브랜드 담당자 자동 */
     siteMgr:(document.getElementById('oSiteMgr')||{}).value?.trim()||'',
     memo:(document.getElementById('oMemo')||{}).value?.trim()||'',
     createdAt:now(), stage:'DRAWING', stageAt:now(), drawingCount:oNewDrawings.length, comments:[],
@@ -8874,7 +8978,9 @@ function printReceipt(id){
   const sg = ofiles.find(f=>f.kind==='osign');
   const photos = ofiles.filter(f=>f.kind==='delivery');
   const box = 'border:1px solid #999;padding:6px 10px;';
-  const total = items.reduce((s,x)=>s+x.amount,0);
+  const fr = (o.quote && o.quote.freight && Number(o.quote.freight.amount)) ? o.quote.freight : null;   /* 운반비 */
+  const total = items.reduce((s,x)=>s+x.amount,0) + (fr?Number(fr.amount):0);
+  const sday = oSettleDay(o);
   document.getElementById('printArea').innerHTML = `
   <div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:700px;margin:0 auto">
     <div style="text-align:center;border-bottom:3px solid #C0392B;padding-bottom:10px;margin-bottom:16px">
@@ -8884,11 +8990,18 @@ function printReceipt(id){
     <table style="width:100%;border-collapse:collapse;font-size:11pt;margin-bottom:14px">
       <tr><td style="${box}background:#f2f2f2;width:100px;font-weight:700">발주번호</td><td style="${box}">${esc(o.id)}</td>
           <td style="${box}background:#f2f2f2;width:100px;font-weight:700">구분</td><td style="${box}">${o.type} / ${o.cat}</td></tr>
-      <tr><td style="${box}background:#f2f2f2;font-weight:700">현장</td><td style="${box}">${esc(o.site)}</td>
-          <td style="${box}background:#f2f2f2;font-weight:700">수령일시</td><td style="${box}">${fmtDT(o.receipt.receivedAt)}</td></tr>
+      <tr><td style="${box}background:#f2f2f2;font-weight:700">현장</td><td style="${box}" colspan="3">${esc(o.site)}</td></tr>
       <tr><td style="${box}background:#f2f2f2;font-weight:700">공급사</td><td style="${box}">${esc(o.supplier)}</td>
           <td style="${box}background:#f2f2f2;font-weight:700">시공사</td><td style="${box}">${esc(oBld(o))}</td></tr>
       <tr><td style="${box}background:#f2f2f2;font-weight:700">납품 장소</td><td style="${box}" colspan="3">${esc((o.sched&&o.sched.place)||'-')}</td></tr>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:11pt;margin-bottom:14px;table-layout:fixed">
+      <tr style="background:#f2f2f2;font-weight:700;text-align:center">
+        <td style="${box}">수령일시</td><td style="${box}">오픈일자</td><td style="${box}">정산일자</td></tr>
+      <tr style="text-align:center">
+        <td style="${box}">${fmtDT(o.receipt.receivedAt)}</td>
+        <td style="${box}">${o.openPlan?fmtD(o.openPlan):'-'}</td>
+        <td style="${box}">${sday?fmtD(sday):'-'}</td></tr>
     </table>
     <div style="font-weight:800;font-size:11pt;margin:10px 0 6px">■ 납품 품목</div>
     <table style="width:100%;border-collapse:collapse;font-size:10pt">
@@ -8898,7 +9011,10 @@ function printReceipt(id){
       ${items.map(x=>`<tr><td style="${box}">${esc(x.name)}</td><td style="${box}">${esc(x.spec||'')}</td>
         <td style="${box}text-align:center">${esc(x.unit||'')}</td><td style="${box}text-align:right">${x.qty.toLocaleString('ko-KR')}</td>
         <td style="${box}text-align:right">${x.price.toLocaleString('ko-KR')}</td><td style="${box}text-align:right">${x.amount.toLocaleString('ko-KR')}</td></tr>`).join('')}
-      <tr style="font-weight:800;background:#f8f8f8"><td style="${box}" colspan="5">합계</td><td style="${box}text-align:right">${total.toLocaleString('ko-KR')}원</td></tr>
+      ${fr?`<tr><td style="${box}">운반비</td><td style="${box}">${esc(fr.area||'')}</td>
+        <td style="${box}text-align:center">식</td><td style="${box}text-align:right">1</td>
+        <td style="${box}text-align:right">${Number(fr.amount).toLocaleString('ko-KR')}</td><td style="${box}text-align:right">${Number(fr.amount).toLocaleString('ko-KR')}</td></tr>`:''}
+      <tr style="font-weight:800;background:#f8f8f8"><td style="${box}" colspan="5">합계${fr?' (운반비 포함)':''}</td><td style="${box}text-align:right">${total.toLocaleString('ko-KR')}원</td></tr>
     </table>
     <div style="font-weight:800;font-size:11pt;margin:16px 0 6px">■ 검수 결과</div>
     <table style="width:100%;border-collapse:collapse;font-size:11pt">
@@ -8918,7 +9034,6 @@ function printReceipt(id){
           <td style="${box}background:#f2f2f2;width:80px;font-weight:700">서명</td>
           <td style="${box}">${sg?`<img src="${sg.data}" style="height:60px">`:'(서명 이미지 없음)'}</td></tr>
     </table>
-    <div style="margin-top:20px;font-size:9pt;color:#777;text-align:right">본 확인서는 GRS 보수ON에서 ${fmtDT(now())}에 자동 생성되었습니다.</div>
   </div>`;
   const imgs = document.getElementById('printArea').querySelectorAll('img');
   Promise.all([...imgs].map(im=>im.complete?1:new Promise(res=>{im.onload=im.onerror=res;}))).then(()=>window.print());
