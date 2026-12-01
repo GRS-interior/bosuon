@@ -817,7 +817,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.12.01';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.12.02';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -1149,7 +1149,6 @@ function brandMgrFor(brand, text){
   return (m && (m.name||m.tel)) ? {key:k, name:m.name||'', tel:m.tel||''} : null;
 }
 const reqMgr   = r => (!r || isICNReq(r)) ? null : brandMgrFor(r.brand, r.store);   /* 인천공항은 지점 담당 */
-const orderMgr = o => o ? brandMgrFor('', o.site) : null;
 const sameName = (a,b) => !!a && !!b && String(a).replace(/\s/g,'')===String(b).replace(/\s/g,'');
 const isMyBrandMgr = m => !!m && role()==='hq' && sameName(m.name, state.user && state.user.name);
 const iAmBrandMgr = () => role()==='hq' && brandMgrs().some(m=>sameName(m.name, state.user && state.user.name));
@@ -5570,10 +5569,10 @@ function brandMgrSetHtml(){
   }).join('');
   return `<div class="card">
     <div class="h2">👤 브랜드별 본사 담당자</div>
-    <div class="note" style="margin:0 0 14px">브랜드마다 담당자를 지정하면 <b>보수 접수건·조명타일 발주건에 자동으로 배치</b>되어 상세 화면에 담당자명과 연락처가 표시됩니다.
+    <div class="note" style="margin:0 0 14px">브랜드마다 담당자를 지정하면 <b>보수공사 접수건에 자동으로 배치</b>되어 상세 화면에 담당자명과 연락처가 표시됩니다. <b>조명·타일·프로파일 발주에는 적용되지 않습니다.</b>
       건마다 저장하지 않고 이 설정을 따라가므로, 담당자를 바꾸면 <b>진행 중인 건에도 바로 반영</b>됩니다.
       <br>· 담당자명을 <b>로그인할 때 쓰는 이름과 똑같이</b> 적으면 그 담당자에게 목록의 「👤 내 담당」 필터가 생깁니다.
-      <br>· 연락처는 그 건의 점포·시공업체·공급사에게 보입니다. 인천공항 건은 지점 담당이라 표시하지 않습니다.</div>
+      <br>· 연락처는 그 건의 점포·시공업체에게 보입니다. 인천공항 건은 지점 담당이라 표시하지 않습니다.</div>
     ${rows}
     <div style="display:flex;gap:8px;margin-top:4px">
       <input id="addBrandMgrIn" placeholder="브랜드 추가 (점포명에 들어가는 이름 그대로)">
@@ -7137,7 +7136,6 @@ function oListRowsHtml(){
   let list = visibleOrders();
   if(state.oFilter==='ALL') list = list.filter(O_LIVE);          // 중단건은 「⛔ 중단」에서만
   else if(state.oFilter==='NOBLD') list = list.filter(o=>O_LIVE(o) && !o.builder);
-  else if(state.oFilter==='MYBRAND') list = list.filter(o=>isMyBrandMgr(orderMgr(o)));
   else list = list.filter(o=>o.stage===state.oFilter);
   if(state.oCat!=='ALL') list = list.filter(o=>o.cat===state.oCat);
   const q = (state.oq||'').trim().toLowerCase();
@@ -7155,7 +7153,6 @@ function vOList(){
       ${chip('ALL','전체',state.oFilter,'oSetFilter')}
       ${O_STAGES.map(s=>chip(s,O_NM[s],state.oFilter,'oSetFilter')).join('')}
       ${role()==='hq'?chip('NOBLD','⏳ 시공사 미정',state.oFilter,'oSetFilter'):''}
-      ${iAmBrandMgr()?chip('MYBRAND','👤 내 담당',state.oFilter,'oSetFilter'):''}
       ${chip('CANCEL','⛔ 중단',state.oFilter,'oSetFilter')}
     </div>
     <div class="chips">
@@ -7218,7 +7215,6 @@ function vODetail(){
     <div class="kv"><b>공급사</b>${esc(o.supplier)}</div>
     <div class="kv"><b>시공사</b>${o.builder?esc(o.builder):'<span class="badge b-amber">⏳ 미정 (입찰 전)</span>'}${rl==='hq'&&!['SETTLED','CANCEL'].includes(o.stage)?` <button style="font-size:11.5px;color:var(--sub);text-decoration:underline;font-weight:700" onclick="oAssignBldModal('${o.id}')">${o.builder?'변경':'시공사 지정'}</button>`:''}</div>
     <div class="kv"><b>GRS 담당</b>${esc(o.manager||'-')}</div>
-    ${mgrLineHtml(orderMgr(o), '브랜드 담당')}
     <div class="kv"><b>현장소장</b>${o.siteMgr?telLinkify(o.siteMgr):'<span style="color:var(--sub)">미입력</span>'}${canEditOrderMemo(o)?` <button style="font-size:11.5px;color:var(--sub);text-decoration:underline;font-weight:700" onclick="oMemoModal('${o.id}')">수정</button>`:''}</div>
     ${o.memo?`<div class="kv"><b>메모</b><span style="white-space:pre-wrap">${telLinkify(o.memo)}</span></div>`:''}
     <div class="kv"><b>오픈 예정</b>${o.openPlan?fmtD(o.openPlan):'-'}</div>
@@ -7492,7 +7488,7 @@ function vONew(){
     <label>오픈 예정일</label>
     <input id="oOpen" type="date" value="${tsToDateInput(now()+14*DAY)}">
     <label>GRS 담당자</label>
-    <input id="oMgr" value="${esc(role()==='hq'?(state.user.name||''):'')}" placeholder="비워 두면 브랜드 담당자가 자동으로 들어갑니다">
+    <input id="oMgr" value="${esc(role()==='hq'?(state.user.name||''):'')}" placeholder="예) 김본사">
     <label>현장소장 · 연락처 <span style="font-weight:500">(공급사·본사와 공유됩니다)</span></label>
     <input id="oSiteMgr" placeholder="예) 홍길동 소장 010-1234-5678" autocomplete="off">
     <label>메모 <span style="font-weight:500">(납품 조건·현장 출입 등)</span></label>
@@ -7555,7 +7551,7 @@ async function submitOrder(){
   const o = {
     id, type, cat, supplier:SUPPLIER_OF[cat], builder:document.getElementById('oBuilder').value,
     site, openPlan:new Date(document.getElementById('oOpen').value+'T12:00:00').getTime(),
-    manager:document.getElementById('oMgr').value.trim()||(orderMgr({site})||{}).name||state.user.name,   /* 비우면 브랜드 담당자 자동 */
+    manager:document.getElementById('oMgr').value.trim()||state.user.name,
     siteMgr:(document.getElementById('oSiteMgr')||{}).value?.trim()||'',
     memo:(document.getElementById('oMemo')||{}).value?.trim()||'',
     createdAt:now(), stage:'DRAWING', stageAt:now(), drawingCount:oNewDrawings.length, comments:[],
