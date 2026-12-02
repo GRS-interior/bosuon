@@ -817,7 +817,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.12.02b';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.12.02c';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -7348,7 +7348,7 @@ function vODetail(){
     if(oCanAct2Receipt(o))
       s += `<input type="file" id="rcAddF" accept="image/*" multiple style="display:none" onchange="oAddDeliveryPhotos('${o.id}',this)">
         <button class="btn sec2 blk" onclick="document.getElementById('rcAddF').click()">📷 납품 사진 추가${role()==='hq'?' (여러 장 가능)':''}</button>
-        ${role()==='hq'&&dp?`<div class="note" style="margin-top:8px">🗑 지울 사진은 <b>사진을 눌러 크게 본 뒤 「이 사진 삭제」</b>를 누르세요. 추가·삭제 내역은 진행 이력에 남고, 물품납품확인서에는 앞에서부터 6장이 들어갑니다.</div>`:''}`;
+        ${role()==='hq'&&dp?`<div class="note" style="margin-top:8px">🗑 지울 사진은 <b>사진을 눌러 크게 본 뒤 「이 사진 삭제」</b>를 누르세요. 추가·삭제 내역은 진행 이력에 남고, 물품납품확인서에는 올린 사진이 전부 들어갑니다.</div>`:''}`;
     s += `<div class="kv" style="margin-top:8px"><b>서명</b><span class="badge b-green">서명 완료</span>&nbsp;${esc(o.receipt.signBy)} · ${fmtDT(o.receipt.signAt)}</div>`;
     const sg = (filesCache['O:'+o.id]||[]).find(f=>f.kind==='osign');
     if(sg) s += `<img class="signimg" src="${sg.data}" alt="서명">`;
@@ -9023,7 +9023,7 @@ function printReceipt(id){
       <tr><td style="${box}background:#f2f2f2;font-weight:700">비고</td><td style="${box}" colspan="3">${esc(o.receipt.note||'-')}</td></tr>
     </table>
     ${photos.length?`<div style="font-weight:800;font-size:11pt;margin:16px 0 6px">■ 납품 사진 (${photos.length}장)</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${photos.slice(0,6).map(f=>`<img src="${f.data}" style="width:160px;height:120px;object-fit:cover;border:1px solid #999">`).join('')}</div>`:''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${photos.map(f=>`<img src="${f.data}" style="width:166px;height:124px;object-fit:cover;border:1px solid #999;break-inside:avoid;page-break-inside:avoid">`).join('')}</div>`:''}
     <div style="margin-top:22px;font-size:11pt;line-height:1.9">
       위 물품을 정히 수령하였음을 확인합니다.
       <div style="text-align:center;margin-top:6px;font-size:12pt;font-weight:700">${fmtD(o.receipt.signAt)}</div>
