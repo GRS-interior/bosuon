@@ -817,7 +817,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.12.02c';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.12.02d';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -8970,6 +8970,15 @@ function exportSettleCSV(){
   toast('CSV 파일이 다운로드되었습니다');
 }
 
+/* 확인서 납품 사진 — 한 줄 3장, 사진을 자르지 않고(contain) 통째로 보여준다.
+   줄 단위로 묶어 쪽 경계에서 사진이 반으로 갈리지 않게 한다. 7장 이상이면 사진을 새 쪽에서 시작. */
+function rcPhotoRows(photos){
+  const rows = [];
+  for(let i=0;i<photos.length;i+=3) rows.push(photos.slice(i,i+3));
+  return rows.map(r=>`<div style="display:flex;gap:6px;margin-bottom:6px;break-inside:avoid;page-break-inside:avoid">${
+    r.map(f=>`<div style="flex:0 0 calc((100% - 12px)/3);box-sizing:border-box;border:1px solid #999;background:#f4f4f4;height:170px;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="${f.data}" style="max-width:100%;max-height:100%;object-fit:contain;display:block"></div>`).join('')
+  }</div>`).join('');
+}
 /* ── 물품납품확인서 인쇄 ── */
 function printReceipt(id){
   const o = O(id); if(!o || !o.receipt) return;
@@ -9022,13 +9031,12 @@ function printReceipt(id){
           <td style="${box}" colspan="3">${o.receipt.allOk?'전 품목 이상 없이 수령':'⚠ 이상 있음 — '+esc(o.receipt.shortItems||'')}</td></tr>
       <tr><td style="${box}background:#f2f2f2;font-weight:700">비고</td><td style="${box}" colspan="3">${esc(o.receipt.note||'-')}</td></tr>
     </table>
-    ${photos.length?`<div style="font-weight:800;font-size:11pt;margin:16px 0 6px">■ 납품 사진 (${photos.length}장)</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${photos.map(f=>`<img src="${f.data}" style="width:166px;height:124px;object-fit:cover;border:1px solid #999;break-inside:avoid;page-break-inside:avoid">`).join('')}</div>`:''}
+    ${photos.length?`<div style="${photos.length>6?'break-before:page;page-break-before:always;':''}font-weight:800;font-size:11pt;margin:16px 0 6px;break-after:avoid;page-break-after:avoid">■ 납품 사진 (${photos.length}장)</div>
+      ${rcPhotoRows(photos)}`:''}
     <div style="margin-top:22px;font-size:11pt;line-height:1.9">
       위 물품을 정히 수령하였음을 확인합니다.
-      <div style="text-align:center;margin-top:6px;font-size:12pt;font-weight:700">${fmtD(o.receipt.signAt)}</div>
     </div>
-    <table style="width:100%;border-collapse:collapse;font-size:11pt;margin-top:12px">
+    <table style="width:100%;border-collapse:collapse;font-size:11pt;margin-top:12px;break-inside:avoid;page-break-inside:avoid">
       <tr><td style="${box}background:#f2f2f2;width:100px;font-weight:700">수령자</td>
           <td style="${box}">${esc(o.receipt.receiver)}</td>
           <td style="${box}background:#f2f2f2;width:80px;font-weight:700">서명</td>
