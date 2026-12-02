@@ -817,7 +817,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.12.02';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.12.02b';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -7347,7 +7347,8 @@ function vODetail(){
     s += dp || `<div class="note">첨부된 납품 사진이 없습니다.</div>`;
     if(oCanAct2Receipt(o))
       s += `<input type="file" id="rcAddF" accept="image/*" multiple style="display:none" onchange="oAddDeliveryPhotos('${o.id}',this)">
-        <button class="btn sec2 blk" onclick="document.getElementById('rcAddF').click()">📷 납품 사진 추가</button>`;
+        <button class="btn sec2 blk" onclick="document.getElementById('rcAddF').click()">📷 납품 사진 추가${role()==='hq'?' (여러 장 가능)':''}</button>
+        ${role()==='hq'&&dp?`<div class="note" style="margin-top:8px">🗑 지울 사진은 <b>사진을 눌러 크게 본 뒤 「이 사진 삭제」</b>를 누르세요. 추가·삭제 내역은 진행 이력에 남고, 물품납품확인서에는 앞에서부터 6장이 들어갑니다.</div>`:''}`;
     s += `<div class="kv" style="margin-top:8px"><b>서명</b><span class="badge b-green">서명 완료</span>&nbsp;${esc(o.receipt.signBy)} · ${fmtDT(o.receipt.signAt)}</div>`;
     const sg = (filesCache['O:'+o.id]||[]).find(f=>f.kind==='osign');
     if(sg) s += `<img class="signimg" src="${sg.data}" alt="서명">`;
@@ -7652,10 +7653,13 @@ async function addOCmt(id){
     if(!modalOpen()) render();
   }catch(e){ toast('저장 실패: '+(e.code||e.message)); }
 }
-/* 서명 후에도 담당 시공사·본사는 납품 사진을 추가할 수 있다 (정산 전 증빙 보완) */
+/* 서명 후에도 납품 사진을 보완할 수 있다.
+   본사담당 — 수령 확인된 건이면 정산요청·정산완료 뒤에도 추가·삭제 (2026-12-02, 증빙 사진 보완용)
+   담당 시공사 — 정산 전(DELIVERED)까지만 */
 function oCanAct2Receipt(o){
-  if(o.stage!=='DELIVERED') return false;
-  return role()==='hq' || (isBld() && o.builder===myCo());
+  if(!o || !o.receipt || o.stage==='CANCEL') return false;
+  if(role()==='hq') return true;
+  return o.stage==='DELIVERED' && isBld() && o.builder===myCo();
 }
 async function oAddDeliveryPhotos(id, inp){
   const o = O(id); if(!o) return;
