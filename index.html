@@ -272,6 +272,14 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
   .cmt{background:var(--gray-bg);border-radius:10px;padding:10px 12px;margin-bottom:8px}
   .cmt .who{font-size:12px;font-weight:800;margin-bottom:2px}
   .cmt .who span{color:var(--sub);font-weight:500;margin-left:6px}
+  .cmt .ctx{white-space:pre-wrap;word-break:break-word}
+  .cmt .who .cact{float:right;margin-left:8px}
+  .cmt .who .cact button{font-size:12px;font-weight:700;color:var(--sub);text-decoration:underline;padding:2px 4px;margin-left:6px}
+  .search.withtg{display:flex;gap:8px;align-items:center}
+  .search.withtg input{flex:1;min-width:0}
+  .search.withtg .chip{flex-shrink:0;padding:10px 13px}
+  .search.withtg .chip.dim{opacity:.45}
+  .listcnt{font-size:12.5px;color:var(--sub);font-weight:600;margin:0 2px 8px}
   .hist{position:relative;padding-left:18px}
   .hist::before{content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line)}
   .hitem{position:relative;padding-bottom:12px;font-size:13px}
@@ -810,14 +818,14 @@ window.addEventListener('appinstalled', ()=>{ window.deferredPrompt=null; try{ t
 try{
   const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js');
   const { getAuth, signInAnonymously } = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');
-  const { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, addDoc, onSnapshot, query, orderBy, limit, where, arrayUnion, increment } = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js');
-  window.FB = { initializeApp, getAuth, signInAnonymously, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, addDoc, onSnapshot, query, orderBy, limit, where, arrayUnion, increment };
+  const { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, addDoc, onSnapshot, query, orderBy, limit, where, arrayUnion, increment, runTransaction } = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js');
+  window.FB = { initializeApp, getAuth, signInAnonymously, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, addDoc, onSnapshot, query, orderBy, limit, where, arrayUnion, increment, runTransaction };
 }catch(e){ window.FB_LOAD_ERROR = e.message; }
 window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <script>
-const APP_VERSION = '2026.12.02d';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
+const APP_VERSION = '2026.12.10';   /* 로그인 화면 하단에 표시 — 사용자가 옛 캐시본을 쓰고 있는지 확인용 */
 /* =========================================================================
    GRS 보수ON — 실서비스 버전 (Firebase Firestore 실시간 연동)
 
@@ -1349,6 +1357,7 @@ const state = {
   user:null,            // {role, name, store, co}
   app:'bosu',           // 'bosu'(보수공사) | 'light'(조명 발주) | 'tile'(타일 발주)
   view:'dash', detailId:null, filter:'ALL', q:'',
+  hideEnd:(()=>{ try{ return localStorage.getItem('bosuon_hideend')==='1'; }catch(e){ return false; } })(),   /* 보수 목록 「완료·중단 제외」 — 기기별 기억 */
   /* 발주 시스템 */
   orders:[], orderId:null, oFilter:'ALL', oCat:'ALL', oq:'', settleMonth:null,
   unsubOrders:null, ordersReady:false, orderErr:null, prevOrderSig:{}, ordersInit:false,
@@ -1627,6 +1636,28 @@ const store = {
     const o = O(id);
     if(o) (o.comments = o.comments||[]).push(cm);
   },
+  /* 의견·댓글 수정·삭제 (2026-12-10) — coll:'requests'|'orders', text===null 이면 삭제.
+     댓글에 고유 ID 가 없어 작성시각(ts)+작성자로 찾는다. 그 사이 다른 사람이 단 댓글이 지워지지 않게
+     서버에서 다시 읽어 고친다(트랜잭션). */
+  async editComment(coll, id, ts, author, text, histEntry){
+    const hit = c => c.ts===ts && c.author===author;
+    const at = now();
+    const apply = list => text===null ? list.filter(c=>!hit(c)) : list.map(c=>hit(c)?{...c, text, editedAt:at}:c);
+    if(LIVE){
+      const ref = FB.doc(fs,coll,id);
+      await FB.runTransaction(fs, async tx=>{
+        const snap = await tx.get(ref);
+        if(!snap.exists()) throw new Error('건을 찾을 수 없습니다');
+        const list = snap.data().comments||[];
+        if(!list.some(hit)) throw new Error('이미 삭제된 의견입니다');
+        const upd = {comments:apply(list)};
+        if(histEntry) upd.history = FB.arrayUnion(histEntry);
+        tx.update(ref, upd);
+      });
+    }
+    const x = coll==='orders' ? O(id) : R(id);
+    if(x){ x.comments = apply(x.comments||[]); if(histEntry) (x.history=x.history||[]).push(histEntry); }
+  },
   /* ---- 개선요청 게시판 ---- */
   async savePost(p){
     if(LIVE) await FB.setDoc(FB.doc(fs,'posts',p.id), p);
@@ -1868,7 +1899,7 @@ function detectOrderNotis(list){
     if(state.reqNotiMine && !O_STAGES.some(s=>oCanAct(o,s))) return;
     if(sig.n > prev.n){
       const last = hist[hist.length-1];
-      if(last && last.actor !== me){
+      if(last && last.actor !== me && !last.quiet){
         const mine = O_STAGES.some(s=>oCanAct(o,s));
         fresh.push({ title:`${CAT_ICON[o.cat]} ${o.site} · ${o.cat} 발주`,
                      body:`${last.action} (${last.actor})${mine?'\n▶ 내 조치가 필요합니다':''}`,
@@ -1918,7 +1949,7 @@ function detectReqNotis(list){
 
     if(sig.n > prev.n){
       const last = hist[hist.length-1];
-      if(last && last.actor !== me){
+      if(last && last.actor !== me && !last.quiet){
         const icon = r.stage==='DONE' ? '🏁' : sig.stage!==prev.stage ? '📌' : '🔔';
         fresh.push({
           title: `${icon} ${r.store} · ${r.title||r.id}`,
@@ -3309,13 +3340,26 @@ function reqCardsHtml(){
   else if(state.filter==='SAFETY') rs = rs.filter(r=>r.dept==='산업안전팀');
   else if(state.filter!=='ALL') rs = rs.filter(r=>r.stage===state.filter);
   if(state.q) rs = rs.filter(r=>(r.title+r.store+r.id+(r.desc||'')+(r.dept||'')).toLowerCase().includes(String(state.q).toLowerCase()));
-  return rs.length? rs.map(reqCard).join('') : '<div class="empty">조건에 맞는 접수 건이 없습니다</div>';
+  /* 완료·중단 제외 (2026-12-10) — 어떤 필터와도 겹쳐 쓴다. 완료·중단·서명 대기 필터에서는 적용하지 않는다(전부 사라지므로). */
+  let hid = 0;
+  if(hideEndOn()){ const n = rs.length; rs = rs.filter(r=>!isEnded(r)); hid = n - rs.length; }
+  const hidTx = hid ? ` · 완료·중단 ${hid}건 숨김` : '';
+  return rs.length ? `<div class="listcnt">${rs.length}건${hidTx}</div>` + rs.map(reqCard).join('')
+                   : `<div class="empty">조건에 맞는 접수 건이 없습니다${hid?`<br><span style="font-size:12.5px">완료·중단 ${hid}건은 숨겨져 있습니다</span>`:''}</div>`;
+}
+const isEnded = r => r.stage==='DONE' || r.stage==='DROPPED';
+const HIDE_END_OFF = ['DONE','DROPPED','UNSIGNED'];
+function hideEndOn(){ return !!state.hideEnd && !HIDE_END_OFF.includes(state.filter); }
+function toggleHideEnd(){
+  state.hideEnd = !state.hideEnd;
+  try{ localStorage.setItem('bosuon_hideend', state.hideEnd?'1':'0'); }catch(e){}
+  render();
 }
 function vList(){
   const chips = [['ALL','전체'],['OPEN','진행중'],['OPENREQ','🏗 오픈 직후'],['MINE','내 점포'],['MYBRAND','👤 내 담당'],['OVER','⚠ 업체 지연'],['OVERSTORE','🏪 점포 지연'],['UNSIGNED','✍ 서명 대기'],['SAFETY','🦺 산업안전팀'],...STAGES.map(s=>[s,STAGE_NM[s]]),['DROPPED','⛔ 중단']];
   const useChips = (role()==='store' ? chips : chips.filter(c=>c[0]!=='MINE')).filter(c=>c[0]!=='MYBRAND' || iAmBrandMgr());
   return roleNote()+`
-    <div class="search"><input id="listSq" placeholder="🔍 점포명·공사내용·접수번호 검색" data-ty-base="🔍 " data-ty="점포명으로 찾기|공사 내용으로 찾기|접수번호로 찾기" value="${esc(state.q)}" oninput="state.q=this.value;const el=document.getElementById('reqList');if(el)el.innerHTML=reqCardsHtml()"></div>
+    <div class="search withtg"><input id="listSq" placeholder="🔍 점포명·공사내용·접수번호 검색" data-ty-base="🔍 " data-ty="점포명으로 찾기|공사 내용으로 찾기|접수번호로 찾기" value="${esc(state.q)}" oninput="state.q=this.value;const el=document.getElementById('reqList');if(el)el.innerHTML=reqCardsHtml()"><button class="chip ${state.hideEnd?'on':''} ${state.hideEnd&&!hideEndOn()?'dim':''}" onclick="toggleHideEnd()" title="완료·중단된 건을 목록에서 숨깁니다">${state.hideEnd?'✓ ':''}완료·중단 제외</button></div>
     <div class="filters">${useChips.map(([k,t])=>`<button class="chip ${state.filter===k?'on':''}" onclick="state.filter='${k}';render()">${t}</button>`).join('')}</div>
     ${isMgr()?`<button class="btn sec2 sm" style="margin-bottom:10px" onclick="exportCSV()">⬇ 엑셀(CSV) 내보내기</button>`:''}
     <div id="reqList">${reqCardsHtml()}</div>`;
@@ -3668,7 +3712,7 @@ function vDetail(){
   }
 
   secs += `<div class="sec"><div class="st">💬 의견·댓글 <span class="badge b-gray">${(r.comments||[]).length}</span></div>
-    ${(r.comments||[]).slice().sort((a,b)=>a.ts-b.ts).map(cm=>`<div class="cmt"><div class="who">${esc(cm.author)}<span>${fmtDT(cm.ts)}</span></div>${esc(cm.text)}</div>`).join('')}
+    ${(r.comments||[]).slice().sort((a,b)=>a.ts-b.ts).map(cm=>cmtHtml(cm,r.id)).join('')}
     <div style="display:flex;gap:8px;margin-top:8px">
       <input id="cmtIn" placeholder="의견을 입력하세요 (관계자 전체 공개)">
       <button class="btn sm" style="flex-shrink:0" onclick="addCmt('${r.id}')">등록</button>
@@ -4494,6 +4538,58 @@ async function doDone(id){
     for(const p of donePhotosTmp) await store.addFile(id,{kind:'done',name:'done.jpg',data:p,ts:now()});
     closeModal(); toast('공사가 완료 처리되었습니다');
   }catch(e){ toast('저장 실패: '+(e.code||e.message)); }
+}
+/* ===== 의견·댓글 수정·삭제 (2026-12-10) =====
+   key = 보수 접수번호 그대로, 발주는 'O:'+번호 (첨부파일 캐시 키와 같은 규칙).
+   수정 = 쓴 본인만 · 삭제 = 쓴 본인 + 본사담당(인천공항 건은 지점도). */
+function cmtTarget(key){
+  const isO = String(key).startsWith('O:'); const id = isO ? String(key).slice(2) : key;
+  return { isO, id, coll:isO?'orders':'requests', x:isO?O(id):R(id) };
+}
+function canEditCmt(cm){ return !!cm && !!state.user && cm.author===actorLabel(); }
+function canDelCmt(cm, key){
+  if(!cm || !state.user) return false;
+  if(canEditCmt(cm) || role()==='hq') return true;
+  const t = cmtTarget(key);
+  return !t.isO && isBranch() && !!t.x && isICNReq(t.x);
+}
+function cmtHtml(cm, key){
+  const ed = canEditCmt(cm), del = canDelCmt(cm, key);
+  const act = (ed||del) ? `<span class="cact">${ed?`<button onclick="mCmtEdit('${key}',${cm.ts})">수정</button>`:''}${del?`<button onclick="cmtDel('${key}',${cm.ts})">삭제</button>`:''}</span>` : '';
+  return `<div class="cmt"><div class="who">${act}${esc(cm.author)}<span>${fmtDT(cm.ts)}${cm.editedAt?' · 수정됨':''}</span></div><div class="ctx">${esc(cm.text)}</div></div>`;
+}
+function findCmt(key, ts, need){
+  const t = cmtTarget(key);
+  const cm = t.x && (t.x.comments||[]).find(c=>c.ts===ts && need(c, key));
+  return cm ? {...t, cm} : null;
+}
+function mCmtEdit(key, ts){
+  const f = findCmt(key, ts, canEditCmt); if(!f){ toast('수정할 수 없는 의견입니다'); return; }
+  openModal(`<h2>의견 수정</h2><div class="sub">${esc(f.cm.author)} · ${fmtDT(f.cm.ts)}</div>
+    <textarea id="cmtEd" rows="4">${esc(f.cm.text)}</textarea>
+    <div class="note" style="margin-top:8px">수정한 의견에는 「수정됨」이 표시됩니다.</div>
+    <button class="btn blk" onclick="doCmtEdit('${key}',${ts})">저장</button>`);
+}
+async function doCmtEdit(key, ts){
+  const f = findCmt(key, ts, canEditCmt); if(!f){ closeModal(); return; }
+  const t = (document.getElementById('cmtEd').value||'').trim();
+  if(!t){ toast('내용을 입력해주세요'); return; }
+  if(t===f.cm.text){ closeModal(); return; }
+  try{
+    await store.editComment(f.coll, f.id, ts, f.cm.author, t, null);
+    closeModal(); toast('의견을 수정했습니다');
+  }catch(e){ toast('저장 실패: '+(e.code||e.message)); }
+}
+async function cmtDel(key, ts){
+  const f = findCmt(key, ts, canDelCmt); if(!f){ toast('삭제할 수 없는 의견입니다'); return; }
+  const brief = f.cm.text.length>40 ? f.cm.text.slice(0,40)+'…' : f.cm.text;
+  if(!confirm(`이 의견을 삭제할까요?\n\n「${brief}」\n\n삭제하면 되돌릴 수 없습니다.`)) return;
+  const mine = f.cm.author===actorLabel();
+  try{
+    await store.editComment(f.coll, f.id, ts, f.cm.author, null,
+      {ts:now(), actor:actorLabel(), action: mine ? '의견 삭제 (본인 작성분)' : `의견 삭제 (작성: ${f.cm.author})`, quiet:true});
+    render(); toast('의견을 삭제했습니다');
+  }catch(e){ toast('삭제 실패: '+(e.code||e.message)); }
 }
 async function addCmt(id){
   const inp = document.getElementById('cmtIn'); const t = inp.value.trim();
@@ -7417,7 +7513,7 @@ function vODetail(){
 
   /* 의견·댓글 — 관계자 소통용 */
   s += `<div class="sec"><div class="st">💬 의견·댓글 <span class="badge b-gray">${(o.comments||[]).length}</span></div>
-    ${(o.comments||[]).slice().sort((a,b)=>a.ts-b.ts).map(cm=>`<div class="cmt"><div class="who">${esc(cm.author)}<span>${fmtDT(cm.ts)}</span></div>${esc(cm.text)}</div>`).join('')
+    ${(o.comments||[]).slice().sort((a,b)=>a.ts-b.ts).map(cm=>cmtHtml(cm,'O:'+o.id)).join('')
       || '<div class="note">아직 의견이 없습니다. 물량·납품 관련 사항을 남겨보세요.</div>'}
     <div style="display:flex;gap:8px;margin-top:8px">
       <input id="oCmtIn" placeholder="의견을 입력하세요 (관계자 전체 공개)">
